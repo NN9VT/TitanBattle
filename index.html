@@ -3936,6 +3936,7 @@ function tr5Gen(from) {
       const a = pts[(i - 5 + N) % N], b = pts[i], c = pts[(i + 5) % N], cr = Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x));
       const R = cr < 1e-6 ? 1e9 : a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a) / (2 * cr); minR = Math.min(minR, R); maxD = Math.max(maxD, Math.hypot(b.x, b.z));
     }
+    { let ln = 0; for (let i = 0; i < N; i++) ln += pts[i].distanceTo(pts[(i + 1) % N]); if (from && TR5.len > 1 && ln < TR5.len * 0.7) continue; } /* đường mới ngắn hơn cũ tối đa 30% */
     if (maxD > 176) continue;
     if (!best || minR > best.minR) best = { pts, minR }; if (minR >= need) break;
   }
@@ -3974,6 +3975,20 @@ function tr5Build(from) {
   TR5.lights = []; for (const x of [-4, 0, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: 0x330000 })); m.position.set(x, 9.9, -0.6); gan.add(m); TR5.lights.push(m); }
 }
 let NX5 = null;
+function b5From() { const o = {}; tr5At(R5.endS || 2 * TR5.len, 0, o); return { x: o.x, z: o.z, yaw: o.yaw }; } /* đường mới bắt đầu đúng chỗ F1 dừng */
+function b5PickEnd() { /* chạy 2 vòng + thêm 25–75% vòng; điểm dừng cách vạch cũ ≥100 để trận đánh dời chỗ */
+  const L = TR5.len, o = {}, p0 = TR5.p0, ok = []; let far = 0.5, fd = -1;
+  for (let i = 0; i < 14; i++) { const f = 0.25 + 0.5 * i / 13; tr5At(f * L, 0, o); const d = Math.hypot(o.x - p0.x, o.z - p0.z); if (d >= 100) ok.push(f); if (d > fd) { fd = d; far = f; } }
+  R5.endS = (2 + (ok.length ? ok[(Math.random() * ok.length) | 0] : far)) * L; b5Marker();
+}
+let MK5 = null; /* vạch + cổng đèn báo trước chỗ F1 sẽ dừng (đường mới bắt đầu ở đây) */
+function b5MarkerOff() { if (MK5) { B5.root.remove(MK5); MK5.traverse(o => { if (o.geometry && o.geometry !== UB) o.geometry.dispose(); }); MK5 = null; } }
+function b5Marker() {
+  b5MarkerOff(); const f = b5From(), g = new THREE.Group(), W = TR5.W / 2; g.position.set(f.x, 0, f.z); g.rotation.y = f.yaw;
+  b5b(g, M5.line, TR5.W, 0.05, 3, 0, 0.12, 0); b5b(g, M5.dark, 0.7, 10, 0.7, W + 2, 5, 0); b5b(g, M5.dark, 0.7, 10, 0.7, -W - 2, 5, 0); b5b(g, M5.dark, TR5.W + 5, 1.6, 1, 0, 10, 0);
+  for (const x of [-4, 0, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: 0x330000 })); m.position.set(x, 9.9, -0.6); g.add(m); }
+  B5.root.add(g); MK5 = g;
+}
 function tr5Stage(from) { /* dựng sẵn đường mới ở nền (xe vẫn chạy trên đường cũ) → lúc đổi không bị giật */
   const sv = { pts: TR5.pts, tan: TR5.tan, vp: TR5.vp, len: TR5.len, ds: TR5.ds, p0: TR5.p0, yaw0: TR5.yaw0, lights: TR5.lights, group: TR5.group };
   TR5.p0 = V3(); TR5.group = new THREE.Group();
@@ -4021,11 +4036,11 @@ function f1Step(c, dt) {
   const L = TR5.len, spm = G.diff === 0 ? 0.85 : 1;
   c.hs = Math.min(1, c.hs + dt / 2.2); c.stunT = Math.max(0, (c.stunT || 0) - dt); c.slowT = Math.max(0, c.slowT - dt); c.pcd = Math.max(0, c.pcd - dt);
   if (c.st === 'run') {
-    const rem = 2 * L - c.s, idx = Math.floor((c.s % L) / TR5.ds) % TR5.N;
+    const rem = (R5.endS || 2 * L) - c.s, idx = Math.floor((c.s % L) / TR5.ds) % TR5.N;
     let vt = TR5.vp[idx] * spm * (c.slowT > 0 ? 0.6 : 1) * c.hs * (c.stunT > 0 || c.y > 0.1 ? 0 : 1); vt = Math.min(vt, Math.sqrt(2 * 85 * Math.max(0, rem - 1)));
     if (c.v < vt) c.v = Math.min(vt, c.v + 70 * dt); else c.v = Math.max(vt, c.v - 100 * dt);
     const before = Math.floor(c.s / L); c.s += c.v * dt;
-    if (rem <= 1.5 || c.s >= 2 * L - 0.4) { c.s = 2 * L; c.v = 0; c.st = 'wait'; }
+    if (rem <= 1.5 || c.s >= (R5.endS || 2 * L) - 0.4) { c.s = R5.endS || 2 * L; c.v = 0; c.st = 'wait'; }
     if (Math.floor(c.s / L) > before) b5Lap(c);
     if (Math.random() < dt * (c.v / 110) * 22) emit(c.pos.x, 0.6, c.pos.z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), 0xffd9a0, 0.3, 0);
   }
@@ -4192,7 +4207,7 @@ B5.idle = dt => {
 B5.reset = function () {
   const c = B5.parts.core; c.max = 6500; c.hp = c.max; c.alive = true; for (const k of B5.keys) { const p = B5.parts[k]; p.flash = 0; p.markT = 0; p.alive = true; }
   Object.assign(B5, { phase: 1, alive: true, state: 'idle', atk: null, stagger: 0, dying: 0, vuln: 1 });
-  NX5 = null; R5.round = 0; tr5Build(); pl.shOff = 0; B5.root.visible = true; TR5.group.visible = true;
+  b5MarkerOff(); NX5 = null; R5.round = 0; tr5Build(); pl.shOff = 0; B5.root.visible = true; TR5.group.visible = true;
   for (const f of C5.f) { f1Grid(f); f.y = 0; f.vy = 0; f.mesh.rotation.z = 0; f.mesh.visible = true; }
   const n = C5.n; n.y = 0; n.vy = 0; n.mesh.rotation.z = 0; n.pos.set(0, 0, 70); n.yaw = Math.PI; n.v = 0; n.kb.set(0, 0, 0); n.vol = 0; n.vt = 0; n.hs = 1; n.pcd = 0; n.ang = 0; n.mesh.visible = true;
   n.mg.forEach((m, i) => { m.cd = 1.5 + i; m.n = 0; m.g = 0; }); Object.assign(n.las, { st: 'off', t: 0, seeT: 0, noT: 0, aimT: 0, gT: 0, tick: 0, yaw: 0, pit: 0 }); n.mesh.userData.tur.visible = false; lasBeam.visible = false;
@@ -4218,12 +4233,12 @@ function updateBoss5(dt) {
   if (R5.st === 'count') {
     R5.cd -= dt; const n = Math.ceil(R5.cd); tr5Lights(clamp(4 - n, 0, 3), false);
     if (n !== R5.lastN && n >= 1) { R5.lastN = n; say(String(n), '', 0.9, true); S5('warn'); }
-    if (R5.cd <= 0) { R5.st = 'race'; for (const c of C5.f) { c.st = 'run'; } tr5Lights(3, true); say('GO!', '', 1.0, true); S5('boost'); }
+    if (R5.cd <= 0) { R5.st = 'race'; b5PickEnd(); for (const c of C5.f) { c.st = 'run'; } tr5Lights(3, true); say('GO!', '', 1.0, true); S5('boost'); }
   } else if (R5.st === 'race') {
-    if (!NX5 && C5.f.some(c => c.st === 'wait')) { R5.round++; tr5Stage({ x: TR5.p0.x, z: TR5.p0.z, yaw: TR5.yaw0 }); }
+    if (!NX5 && C5.f.some(c => c.st === 'wait')) { R5.round++; tr5Stage(b5From()); }
     if (C5.f.every(c => c.st === 'wait')) { R5.st = 'swap'; R5.wait = 0.8; say('VỀ ĐÍCH', 'Đường đua mới ngay tại đây', 1.2, true); }
   } else if (R5.st === 'swap') {
-    R5.wait -= dt; if (R5.wait <= 0) { if (NX5) tr5Swap(); else { R5.round++; tr5Build({ x: TR5.p0.x, z: TR5.p0.z, yaw: TR5.yaw0 }); } for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); say('ĐƯỜNG ĐUA MỚI', '', 1.6, true); S5('transform'); }
+    R5.wait -= dt; if (R5.wait <= 0) { b5MarkerOff(); if (NX5) tr5Swap(); else { R5.round++; tr5Build(b5From()); } for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); say('ĐƯỜNG ĐUA MỚI', '', 1.6, true); S5('transform'); }
   }
   if (barrier.push > 0) { /* lá chắn đẩy NASCAR */ const n = C5.n, dx = n.pos.x - barrier.pos.x, dz = n.pos.z - barrier.pos.z, d = Math.hypot(dx, dz); if (d < 30 && d > 0.01) { n.kb.x += dx / d * 40 * dt; n.kb.z += dz / d * 40 * dt; } }
   for (const c of [...C5.f, C5.n]) {
