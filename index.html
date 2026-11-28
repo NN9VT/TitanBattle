@@ -815,9 +815,9 @@ function shieldLook(low) { /* stage 4 has a bright floor: use normal blending + 
   shieldWire.color.setHex(b ? (low < 0.3 ? 0xb83a22 : 0x0e6b9c) : (low < 0.3 ? 0xffb090 : 0x9aeaff));
   shieldWire.opacity = b ? 0.65 : 0.3; return b ? 0.2 : 0.1;
 }
-function shieldUp() { return IN.shield && !SH.on && pl.shState === 'ready' && pl.alive && pl.k % 1 === 0 && G.state === 'playing'; }
+function shieldUp() { return IN.shield && !SH.on && !(pl.shOff > 0) && pl.shState === 'ready' && pl.alive && pl.k % 1 === 0 && G.state === 'playing'; }
 function hurtPlayer(amount, o) {
-  o = o || {}; if (MP.swapped) return MP.ai ? aiHurt(amount, o) : false; amount *= DIFFS[G.diff].dmg * (G.boss === 1 ? 0.9 : 1.1); if (pl.char === 'arty' && pl.k > 0.5) amount *= 0.75; if (pl.pOn) amount *= 0.7; pl.lastBlocked = false;
+  o = o || {}; if (MP.swapped) return MP.ai ? aiHurt(amount, o) : false; amount *= DIFFS[G.diff].dmg * (G.boss === 1 ? 0.9 : 1.1); if (pl.char === 'arty' && pl.k > 0.5) amount *= 0.75; if (pl.pOn) amount *= 0.7; if (WK.on || AIU.wk > 0) amount *= 0.75; /* Làm suy yếu: cả đội giảm 25% sát thương nhận */ pl.lastBlocked = false;
   if (!pl.alive || pl.invuln > 0 || G.state !== 'playing') return false;
   { const dk = domeAt(pl.pos, pl.pos.y); if (dk) { domeAbsorb(dk, amount, true); pl.lastBlocked = true; return true; } }
   if (!o.air && B.alive && barrierBlocksSeg(B.pos.x, B.pos.z, pl.pos.x, pl.pos.z)) {
@@ -888,7 +888,7 @@ const WK = { on: false, t: 0, used: false, prev: false, tap: 0, lt: 0 };
 const weakCan = () => pl.char === 'arty' && !artySilver() && !WK.used && !WK.on && pl.alive && pl.hp > 0 && pl.hp < pl.maxHp * 0.3 && G.state === 'playing' && G.intro <= 0 && pl.hstun <= 0;
 function weakStart() {
   WK.on = true; WK.used = true; WK.t = 8; WK.tap = 0; pl.hstun = Math.max(pl.hstun, 1.5);
-  sfx('weak'); say('LÀM SUY YẾU', 'Boss nhận +25% sát thương', 2, true); burst(pCenter(), 40, 20, 0xb070ff, 0.7, 0); flatRing(pl.pos.x, pl.pos.z, 1, 14, 0xb070ff, 0.6, 1); shake(0.4);
+  sfx('weak'); say('LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 2, true); burst(pCenter(), 40, 20, 0xb070ff, 0.7, 0); flatRing(pl.pos.x, pl.pos.z, 1, 14, 0xb070ff, 0.6, 1); shake(0.4);
 }
 function weakTick(dt) {
   WK.tap = Math.max(0, WK.tap - dt);
@@ -1026,7 +1026,7 @@ function ultDashHit() {
 }
 function updatePlayer(dt) {
   if (!pl.alive) return;
-  pl.hstun = Math.max(0, (pl.hstun || 0) - dt);
+  pl.hstun = Math.max(0, (pl.hstun || 0) - dt); pl.shOff = Math.max(0, (pl.shOff || 0) - dt);
   const frozen = G.intro > 0 || pl.hstun > 0;
   pl.invuln = Math.max(0, pl.invuln - dt); pl.slowT = Math.max(0, (pl.slowT || 0) - dt); pl.parT = Math.max(0, (pl.parT || 0) - dt); pl.dashCd = Math.max(0, (pl.dashCd || 0) - dt); pl.fireCd -= dt; pl.shotT = Math.max(0, (pl.shotT || 0) - dt); pl.castT = Math.max(0, (pl.castT || 0) - dt); if (pl.ohT > 0) { pl.ohT -= dt; pl.heat = Math.max(0, pl.ohT / 3); } else if (pl.heat > 0 && !IN.fire) pl.heat = Math.max(0, pl.heat - 0.3 * dt); pl.meleeCd -= dt; pl.transCd -= dt; pl.stun = Math.max(0, pl.stun - dt);
   const fireBusy = !!IN.fire || pl.shotT > 0; /* firing and sword/stab/punch are mutually exclusive */
@@ -1052,17 +1052,17 @@ function updatePlayer(dt) {
   let dx = sy * IN.my - cy * IN.mx, dz = cy * IN.my + sy * IN.mx; // forward=(sin,cos) right=(-cos,sin)
   const dl = Math.hypot(dx, dz); if (dl > 0.01) { dx /= dl; dz /= dl; }
   const has = dl > 0.01 && !frozen && !(pl.parT > 0) && !(pl.castT > 0);
-  let spd = (robot ? (pl.char === 'arty' ? 8 : pl.char === 'heli' ? 15.6 : 10) : heliMode ? 21 : (pl.char === 'arty' ? 10.5 : 17)) * (up && !heliMode ? 0.7 : 1) * (trans ? 0.4 : 1) * (pl.stun > 0 ? 0.5 : 1) * (pl.slowT > 0 ? 0.7 : 1) * (gaussFocus() ? 0.5 : 1) * (tankUlt() ? 1.15 : 1) * (SH.on ? 1.3 : 1);
+  let spd = (robot ? (pl.char === 'arty' ? 8 : pl.char === 'heli' ? 15.6 : 10) : heliMode ? 21 : (pl.char === 'arty' ? 10.5 : 17)) * (up && !heliMode ? 0.7 : 1) * (trans ? 0.4 : 1) * (pl.stun > 0 ? 0.5 : 1) * (pl.slowT > 0 ? 0.7 : 1) * (gaussFocus() ? 0.5 : 1) * (tankUlt() ? 1.15 : 1) * (SH.on ? 1.3 : 1) * (WK.on ? 0.75 : 1);
   let tvx = 0, tvz = 0;
   if (!robot && !heliMode) {
     if (has) {
       const want = Math.atan2(dx, dz), diff = angDiff(pl.yaw, want);
-      const trn = (pl.char === 'arty' ? 1.8 : 4.8) * (up ? 0.7 : 1); pl.yaw += clamp(diff, -trn * dt, trn * dt);
+      const trn = (pl.char === 'arty' ? 1.8 : 4.8) * (up ? 0.7 : 1) * (WK.on ? 0.75 : 1); pl.yaw += clamp(diff, -trn * dt, trn * dt);
       const f = clamp(Math.cos(diff) * 0.85 + 0.15, 0.12, 1);
       tvx = Math.sin(pl.yaw) * spd * f; tvz = Math.cos(pl.yaw) * spd * f;
     }
   } else {
-    pl.yaw += angDiff(pl.yaw, pl.aimYaw) * damp((robot && pl.char === 'heli' ? 15 : 10) * (up && robot ? 0.7 : 1), dt);
+    pl.yaw += angDiff(pl.yaw, pl.aimYaw) * damp((robot && pl.char === 'heli' ? 15 : 10) * (up && robot ? 0.7 : 1) * (WK.on ? 0.75 : 1), dt);
     if (has) { const am = robot ? (pl.grounded ? 1 : 1.25) : 1; tvx = dx * spd * am; tvz = dz * spd * am; }
   }
   if (IN.pressed.space && !robot && !heliMode && !trans && pl.en >= (tankUlt() ? 20 : 35) && pl.dashT <= 0 && pl.dashCd <= 0 && !frozen) {
@@ -1137,7 +1137,7 @@ function updatePlayer(dt) {
     GA.hold += dt; GA.tk = (GA.tk || 0) - dt; if (GA.tk <= 0) { GA.tk = 0.28 - 0.18 * Math.min(1, GA.hold / 2.5); sfx('gtick', Math.min(1, GA.hold / 2.5)); } if (Math.random() < 0.3 + 0.7 * GA.hold / 2.5) emit(pl.pos.x + rnd(-2.5, 2.5), pl.pos.y + rnd(0.5, 3.5), pl.pos.z + rnd(-2.5, 2.5), 0, rnd(1, 4), 0, 0xffffff, 0.35, 0);
     if (GA.hold >= 2.5) { GA.hold = 0; GA.auto = false; GA.t = 1.5; GA.used = true; say('GAUSS', 'Tập trung...', 2, true); shake(0.4); sfx('gdark'); }
   } else GA.hold = 0;
-  if (IN.fire && !SH.on && !WK.on && !gaussFocus() && !up && !trans && !pl.pOn && !(pl.meleeT > 0 || pl.charging || (pl.stab && pl.dashT > 0)) && !(swordMode() && robot) && pl.fireCd <= 0 && !(pl.ohT > 0) && !frozen && G.state === 'playing') fireShot();
+  if (IN.fire && !SH.on && !gaussFocus() && !up && !trans && !pl.pOn && !(pl.meleeT > 0 || pl.charging || (pl.stab && pl.dashT > 0)) && !(swordMode() && robot) && pl.fireCd <= 0 && !(pl.ohT > 0) && !frozen && G.state === 'playing') fireShot();
   if (IN.pressed.melee && heliMode && pl.en >= 50 && pl.rockets <= 0 && !up && !frozen) { pl.en -= 50; pl.rockets = 6; pl.rocketT = 0; }
   if (pl.rockets > 0) { pl.rocketT -= dt; if (pl.rocketT <= 0) { fireRocket(pl.rockets % 2 ? 1 : -1); pl.rockets--; pl.rocketT = 0.07; } }
   /* arty punch: hold to charge, release to send the wave */
@@ -3945,9 +3945,9 @@ function tr5Gen(from) {
   for (let i = 0; i < N; i++) { const a = pts[(i - 1 + N) % N], b = pts[(i + 1) % N], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1; TR5.tan.push({ x: tx / l, z: tz / l }); }
   for (let i = 0; i < N; i++) {
     const a = pts[(i - 6 + N) % N], b = pts[i], c = pts[(i + 6) % N], cr = Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x));
-    const R = cr < 1e-6 ? 1e9 : a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a) / (2 * cr); TR5.vp.push(clamp(Math.sqrt(28 * R), 30, 85));
+    const R = cr < 1e-6 ? 1e9 : a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a) / (2 * cr); TR5.vp.push(clamp(Math.sqrt(42 * R), 30, 110));
   }
-  for (let pass = 0; pass < 3; pass++) for (let i = N - 1; i >= -N; i--) { const k = (i + N) % N, nx = TR5.vp[(k + 1) % N]; TR5.vp[k] = Math.min(TR5.vp[k], Math.sqrt(nx * nx + 2 * 60 * TR5.ds)); }
+  for (let pass = 0; pass < 3; pass++) for (let i = N - 1; i >= -N; i--) { const k = (i + N) % N, nx = TR5.vp[(k + 1) % N]; TR5.vp[k] = Math.min(TR5.vp[k], Math.sqrt(nx * nx + 2 * 80 * TR5.ds)); }
 }
 function tr5At(s, lane, o) {
   const N = TR5.N, L = TR5.len, f = (((s % L) + L) % L) / TR5.ds, i = Math.floor(f) % N, j = (i + 1) % N, k = f - Math.floor(f), a = TR5.pts[i], b = TR5.pts[j], ta = TR5.tan[i], tb = TR5.tan[j];
@@ -3973,29 +3973,61 @@ function tr5Build(from) {
   b5b(gan, M5.dark, 0.7, 10, 0.7, W + 2, 5, 0); b5b(gan, M5.dark, 0.7, 10, 0.7, -W - 2, 5, 0); b5b(gan, M5.dark, TR5.W + 5, 1.6, 1, 0, 10, 0);
   TR5.lights = []; for (const x of [-4, 0, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: 0x330000 })); m.position.set(x, 9.9, -0.6); gan.add(m); TR5.lights.push(m); }
 }
+let NX5 = null;
+function tr5Stage(from) { /* dựng sẵn đường mới ở nền (xe vẫn chạy trên đường cũ) → lúc đổi không bị giật */
+  const sv = { pts: TR5.pts, tan: TR5.tan, vp: TR5.vp, len: TR5.len, ds: TR5.ds, p0: TR5.p0, yaw0: TR5.yaw0, lights: TR5.lights, group: TR5.group };
+  TR5.p0 = V3(); TR5.group = new THREE.Group();
+  try { tr5Build(from); NX5 = { pts: TR5.pts, tan: TR5.tan, vp: TR5.vp, len: TR5.len, ds: TR5.ds, p0: TR5.p0, yaw0: TR5.yaw0, lights: TR5.lights, group: TR5.group }; }
+  finally { Object.assign(TR5, sv); }
+}
+function tr5Swap() {
+  const og = TR5.group; B5.root.remove(og); og.traverse(o => { if (o.geometry && o.geometry !== UB) o.geometry.dispose(); });
+  Object.assign(TR5, NX5); NX5 = null; B5.root.add(TR5.group); TR5.group.visible = true;
+}
+function buildStands5() { /* khán đài quanh sân */
+  const g = new THREE.Group(), cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
+  x.fillStyle = '#3a3d44'; x.fillRect(0, 0, 256, 64); const cols = ['#e04040', '#3a7ae0', '#f0c030', '#40c060', '#f0f0f0', '#e07a20', '#9a50d0'];
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 64; i++) { x.fillStyle = cols[(Math.random() * cols.length) | 0]; x.fillRect(i * 4 + 0.5, r * 10 + 3, 3, 6); }
+  const seat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }), conc = new THREE.MeshLambertMaterial({ color: 0x555a63 }), roof = new THREE.MeshLambertMaterial({ color: 0x22252b }), strip = new THREE.MeshBasicMaterial({ color: 0xfff2c0 });
+  const n = 8, W = 52;
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) / n * TAU + 0.2, s = new THREE.Group();
+    for (let k = 0; k < 5; k++) { const h = 2.6 * (k + 1); b5b(s, seat, W, h, 3.2, 0, h / 2, -k * 3.2); }
+    b5b(s, conc, W + 2, 16.6, 18, 0, -7.7, -6.4);
+    for (const px of [-W / 2, W / 2]) b5b(s, roof, 0.8, 18, 0.8, px, 9, -14);
+    b5b(s, roof, W + 4, 0.6, 14, 0, 18.3, -7); b5b(s, strip, W + 4, 0.4, 0.4, 0, 17.9, 0.3);
+    s.position.set(Math.sin(a) * 216, 16, Math.cos(a) * 216); s.rotation.y = a + Math.PI; g.add(s);
+  }
+  return g;
+}
+B5.root.add(buildStands5());
+{ /* tường bạc cao bao quanh sân */
+  const wm = new THREE.MeshLambertMaterial({ color: 0xc4c8ce, emissive: 0x2c2f34, side: THREE.DoubleSide }), wall = new THREE.Mesh(new THREE.CylinderGeometry(205, 205, 16, 96, 1, true), wm); wall.position.y = 8; B5.root.add(wall);
+  const cap = new THREE.Mesh(new THREE.TorusGeometry(205, 0.7, 6, 96), new THREE.MeshBasicMaterial({ color: 0xe8ecf2 })); cap.rotation.x = Math.PI / 2; cap.position.y = 16.2; B5.root.add(cap);
+}
 function tr5Lights(n, green) { TR5.lights.forEach((m, i) => m.material.color.setHex(green ? 0x30ff60 : i < n ? 0xff2020 : 0x330000)); }
 
 /* ---- xe F1 ---- */
-function f1Grid(c) { c.s = 0; c.v = 0; c.st = 'grid'; c.hs = 1; c.slowT = 0; c.pcd = 0; c.spin = 0; c.sa = 0; c.offT = 0; c.dev.set(0, 0, 0); c.dv.set(0, 0, 0); c.laps = 0; }
+function f1Grid(c) { c.stunT = 0; c.s = 0; c.v = 0; c.st = 'grid'; c.hs = 1; c.slowT = 0; c.pcd = 0; c.spin = 0; c.sa = 0; c.offT = 0; c.dev.set(0, 0, 0); c.dv.set(0, 0, 0); c.laps = 0; }
 function f1Pose(c, dt) {
   const o = c.o || (c.o = {}); tr5At(c.s, c.lane, o);
   c.dev.addScaledVector(c.dv, dt); c.dv.multiplyScalar(Math.exp(-2.2 * dt));
   c.offT = Math.hypot(c.dev.x, c.dev.z) > 1.8 ? c.offT + dt : 0; /* lệch khỏi đường chạy quá 3s → bị kéo về rất nhanh */
   c.dev.multiplyScalar(Math.exp(-(c.offT > 3 ? 7 : 1.4) * dt)); c.spin *= Math.exp(-2.5 * dt); c.sa = c.sa * Math.exp(-2 * dt) + c.spin * dt;
   c.pos.set(o.x + c.dev.x, 0, o.z + c.dev.z); const r = Math.hypot(c.pos.x, c.pos.z), lim = ARENA_R - 5; if (r > lim) { c.pos.x *= lim / r; c.pos.z *= lim / r; }
-  c.yaw = o.yaw + c.sa; c.mesh.position.set(c.pos.x, 0, c.pos.z); c.mesh.rotation.y = c.yaw;
+  c.yaw = o.yaw + c.sa; c.mesh.position.set(c.pos.x, c.y || 0, c.pos.z); c.mesh.rotation.y = c.yaw;
 }
 function f1Step(c, dt) {
   const L = TR5.len, spm = G.diff === 0 ? 0.85 : 1;
-  c.hs = Math.min(1, c.hs + dt / 2.2); c.slowT = Math.max(0, c.slowT - dt); c.pcd = Math.max(0, c.pcd - dt);
+  c.hs = Math.min(1, c.hs + dt / 2.2); c.stunT = Math.max(0, (c.stunT || 0) - dt); c.slowT = Math.max(0, c.slowT - dt); c.pcd = Math.max(0, c.pcd - dt);
   if (c.st === 'run') {
     const rem = 2 * L - c.s, idx = Math.floor((c.s % L) / TR5.ds) % TR5.N;
-    let vt = TR5.vp[idx] * spm * (c.slowT > 0 ? 0.6 : 1) * c.hs; vt = Math.min(vt, Math.sqrt(2 * 55 * Math.max(0, rem - 1)));
-    if (c.v < vt) c.v = Math.min(vt, c.v + 55 * dt); else c.v = Math.max(vt, c.v - 100 * dt);
+    let vt = TR5.vp[idx] * spm * (c.slowT > 0 ? 0.6 : 1) * c.hs * (c.stunT > 0 || c.y > 0.1 ? 0 : 1); vt = Math.min(vt, Math.sqrt(2 * 85 * Math.max(0, rem - 1)));
+    if (c.v < vt) c.v = Math.min(vt, c.v + 70 * dt); else c.v = Math.max(vt, c.v - 100 * dt);
     const before = Math.floor(c.s / L); c.s += c.v * dt;
     if (rem <= 1.5 || c.s >= 2 * L - 0.4) { c.s = 2 * L; c.v = 0; c.st = 'wait'; }
     if (Math.floor(c.s / L) > before) b5Lap(c);
-    if (Math.random() < dt * (c.v / 85) * 22) emit(c.pos.x, 0.6, c.pos.z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), 0xffd9a0, 0.3, 0);
+    if (Math.random() < dt * (c.v / 110) * 22) emit(c.pos.x, 0.6, c.pos.z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), 0xffd9a0, 0.3, 0);
   }
   f1Pose(c, dt);
   if (c.slowT > 0 && Math.random() < dt * 14) emit(c.pos.x + rnd(-2, 2), 2 + rnd(0, 2), c.pos.z + rnd(-2, 2), 0, 1, 0, 0xff9a3c, 0.5, 0);
@@ -4004,21 +4036,23 @@ function b5Lap(c) { C5.n.vol += 2 + (B5.phase >= 2 ? 1 : 0); C5.n.vt = 0; }
 
 /* ---- NASCAR ---- */
 function nasStep(n, dt) {
-  const pm = PH([1, 1.1, 1.2]); n.hs = Math.min(1, n.hs + dt / 2); n.pcd = Math.max(0, n.pcd - dt);
+  const pm = PH([1, 1.1, 1.2]); n.hs = Math.min(1, n.hs + dt / 2); n.pcd = Math.max(0, n.pcd - dt); n.stunT = Math.max(0, (n.stunT || 0) - dt);
   n.ang += dt * 0.25 * n.dir; if (Math.random() < dt * 0.08) n.dir = -n.dir;
+  if (pl.alive) { const pr = Math.hypot(pl.pos.x, pl.pos.z); if (pr > ARENA_R * 0.5) n.ang += clamp(angDiff(n.ang, Math.atan2(-pl.pos.x, -pl.pos.z)), -2.2 * dt, 2.2 * dt) * clamp((pr / ARENA_R - 0.5) / 0.3, 0, 1); } /* người chơi gần mép: Centurion đứng phía trong, không bị dồn ra mép */
   const tgt = pl.alive ? V3(pl.pos.x + Math.sin(n.ang) * 46, 0, pl.pos.z + Math.cos(n.ang) * 46) : V3(Math.sin(n.ang) * 60, 0, Math.cos(n.ang) * 60);
-  const tr = Math.hypot(tgt.x, tgt.z), lim = ARENA_R - 12; if (tr > lim) { tgt.x *= lim / tr; tgt.z *= lim / tr; }
+  { const nr = Math.hypot(n.pos.x, n.pos.z), ew = clamp((nr - ARENA_R * 0.68) / (ARENA_R * 0.2), 0, 1); if (ew > 0) { tgt.x *= 1 - ew * 0.85; tgt.z *= 1 - ew * 0.85; } }
+  const tr = Math.hypot(tgt.x, tgt.z), lim = ARENA_R * 0.8; if (tr > lim) { tgt.x *= lim / tr; tgt.z *= lim / tr; }
   const des = Math.atan2(tgt.x - n.pos.x, tgt.z - n.pos.z); n.yaw += clamp(angDiff(n.yaw, des), -1.5 * dt, 1.5 * dt);
-  const vt = 36 * SPD() * pm * n.hs; n.v += (vt - n.v) * damp(1.4, dt);
+  const vt = 36 * SPD() * pm * n.hs * (n.stunT > 0 ? 0 : 1); /* Centurion hết choáng 0,75s là chạy lại dù còn trên không */ n.v += (vt - n.v) * damp(1.4, dt);
   n.pos.x += Math.sin(n.yaw) * n.v * dt + n.kb.x * dt; n.pos.z += Math.cos(n.yaw) * n.v * dt + n.kb.z * dt; n.kb.multiplyScalar(Math.exp(-3 * dt));
   const r = Math.hypot(n.pos.x, n.pos.z); if (r > ARENA_R - 8) { n.pos.x *= (ARENA_R - 8) / r; n.pos.z *= (ARENA_R - 8) / r; }
-  n.mesh.position.set(n.pos.x, 0, n.pos.z); n.mesh.rotation.y = n.yaw;
+  n.mesh.position.set(n.pos.x, n.y || 0, n.pos.z); n.mesh.rotation.y = n.yaw;
   /* tên lửa sau mỗi vòng của F1 */
   if (n.vol > 0) { n.vt -= dt; if (n.vt <= 0) { n.vt = 0.2; n.vol--; const o = V3(n.pos.x, 3.4, n.pos.z); spawnMissile(o, V3(rnd(-9, 9), 12, rnd(-9, 9)), 46 * SPD(), 3.2, 7, 14); S5('rgun'); S5('swish'); } }
   /* 2 súng máy hai bên hông */
   const rx = Math.cos(n.yaw), rz = -Math.sin(n.yaw);
   n.mg.forEach((st, i) => {
-    st.cd -= dt; if (st.cd > 0 || !pl.alive) return;
+    st.cd -= dt; if (st.cd > 0 || !pl.alive || n.stunT > 0) return;
     const side = i ? 1 : -1, wp = V3(n.pos.x + rx * side * 2.5 + Math.sin(n.yaw) * 2.6, 1.6, n.pos.z + rz * side * 2.5 + Math.cos(n.yaw) * 2.6);
     if (wp.distanceTo(pCenter()) > 105) return;
     if (st.n <= 0) st.n = 6; st.g -= dt; if (st.g > 0) return; st.g = 0.1 / SPD(); st.n--;
@@ -4028,8 +4062,11 @@ function nasStep(n, dt) {
   nasLaser(n, dt);
 }
 function nasLaser(n, dt) {
-  const L = n.las, tur = n.mesh.userData.tur, bar = n.mesh.userData.bar, air = pl.alive && pl.pos.y > 6 && pl.alive;
-  const o = V3(n.pos.x + Math.sin(n.yaw) * -0.8, 6.6, n.pos.z + Math.cos(n.yaw) * -0.8), pc = pCenter();
+  const L = n.las, tur = n.mesh.userData.tur, bar = n.mesh.userData.bar, airP = pl.alive && pl.pos.y > 6, airA = !!(MP.ai && gh.alive && gh.pos.y > 4.5), air = airP || airA;
+  if (L.st !== 'fire' || (L.sel === 'P' && !airP) || (L.sel === 'A' && !airA) || !L.sel) { /* chọn mục tiêu bay gần nhất: người chơi hoặc AI */
+    if (airP && airA) L.sel = Math.hypot(pl.pos.x - n.pos.x, pl.pos.z - n.pos.z) <= Math.hypot(gh.pos.x - n.pos.x, gh.pos.z - n.pos.z) ? 'P' : 'A'; else L.sel = airA && !airP ? 'A' : 'P';
+  }
+  const o = V3(n.pos.x + Math.sin(n.yaw) * -0.8, 6.6, n.pos.z + Math.cos(n.yaw) * -0.8), pc = L.sel === 'A' ? MP.ghostC.clone() : pCenter();
   if (air) L.noT = 0; else L.noT += dt;
   if (L.st === 'off') {
     L.seeT = air ? L.seeT + dt : Math.max(0, L.seeT - dt);
@@ -4051,8 +4088,9 @@ function nasLaser(n, dt) {
     L.t -= dt; L.gT = air ? 0 : L.gT + dt; L.tick -= dt;
     const d = V3(Math.sin(L.yaw) * Math.cos(L.pit), Math.sin(L.pit), Math.cos(L.yaw) * Math.cos(L.pit));
     if (L.tick <= 0) {
-      L.tick = 0.25; const rel = pc.clone().sub(o), t = clamp(rel.dot(d), 0, 240), cl = o.clone().addScaledVector(d, t);
-      if (pl.alive && pl.pos.y > 3.5 && cl.distanceTo(pc) < 2.8) { hurtPlayer(5.5, { air: true }); burst(pc, 6, 10, 0xff6060, 0.3, 0); S5('lasZap'); }
+      L.tick = 0.25; const onRay = c => o.clone().addScaledVector(d, clamp(c.clone().sub(o).dot(d), 0, 240)).distanceTo(c) < 2.8;
+      if (pl.alive && pl.pos.y > 3.5 && onRay(pCenter())) { hurtPlayer(5.5, { air: true }); burst(pCenter(), 6, 10, 0xff6060, 0.3, 0); S5('lasZap'); }
+      if (MP.ai && gh.alive && gh.pos.y > 3.5 && onRay(MP.ghostC) && aiHurt(5.5, { air: true })) { burst(MP.ghostC, 6, 10, 0xff6060, 0.3, 0); S5('lasZap'); }
     }
     if (L.t <= 0 || L.gT > 0.6) { L.st = 'cool'; L.t = 3; }
   }
@@ -4072,26 +4110,61 @@ function b5Pair(a, b, rr, key, dmg, spin) {
   const nx = dx / d, nz = dz / d, ov = rr - d;
   const push = (c, sx, imp) => { if (c.dv) { c.dv.x += sx * nx * imp; c.dv.z += sx * nz * imp; c.dev.x += sx * nx * ov * 0.5; c.dev.z += sx * nz * ov * 0.5; c.spin += sx * spin; c.hs = Math.min(c.hs, 0.55); } else { c.kb.x += sx * nx * imp; c.kb.z += sx * nz * imp; c.pos.x += sx * nx * ov * 0.5; c.pos.z += sx * nz * ov * 0.5; c.v *= 0.5; c.hs = Math.min(c.hs, 0.7); } };
   push(a, -1, 26); push(b, 1, 26);
-  if (pairT5[key] <= 0) { pairT5[key] = 0.8; const p = V3((a.pos.x + b.pos.x) / 2, 1.8, (a.pos.z + b.pos.z) / 2); explode(p, 1.6, 0xffc060); burst(p, 26, 22, 0xffe0a0, 0.5, 2); shake(0.5); S5('boom', 2); if (B5.alive) B5.drain(dmg); }
+  if (pairT5[key] <= 0) { pairT5[key] = 0.8; a.stunT = Math.max(a.stunT || 0, 0.75); b.stunT = Math.max(b.stunT || 0, 0.75); a.vy = Math.max(a.vy || 0, a.dv ? 24 : 12); b.vy = Math.max(b.vy || 0, b.dv ? 24 : 12); /* văng lên như người chơi; Centurion thấp hơn */ const p = V3((a.pos.x + b.pos.x) / 2, 1.8, (a.pos.z + b.pos.z) / 2); explode(p, 1.6, 0xffc060); burst(p, 26, 22, 0xffe0a0, 0.5, 2); shake(0.5); S5('boom', 2); if (B5.alive) B5.drain(dmg); }
 }
 function b5Barrier(c, px, pz) {
   if (!barrier.active || barrier.grow < 1 || !barrierBlocksSeg(px, pz, c.pos.x, c.pos.z)) return;
   barrier.hp -= 70; burst(V3(barrier.pos.x, 4, barrier.pos.z), 12, 12, 0x9aeaff, 0.4, 0); S5('shield'); if (c.dv) { c.hs = Math.min(c.hs, 0.5); c.slowT = Math.max(c.slowT, 0.8); } else c.v *= 0.5; if (barrier.hp <= 0) barrierBreak();
 }
-function b5Player(c, dmg, vel, vx, vz) {
-  if (!pl.alive || pl.pos.y >= 6) return;
+function b5Player(c, dmg, vel, vx, vz, stun) {
+  if (!pl.alive || pl.pos.y >= 6 || (c.y || 0) > 2) return;
   const dx = pl.pos.x - c.pos.x, dz = pl.pos.z - c.pos.z, d = Math.hypot(dx, dz), lim = c.rr + 2.2; if (d >= lim) return;
   const ax = d > 0.01 ? dx / d : 1, az = d > 0.01 ? dz / d : 0;
   if (vel > 10 && c.pcd <= 0) {
-    c.pcd = 0.9; hurtPlayer(dmg, { air: true });
+    c.pcd = 0.9; const hk = hurtPlayer(dmg, { air: true }); if (stun && hk) { pl.hstun = Math.max(pl.hstun || 0, 2); pl.shOff = 2; say('BỊ ĐÂM', 'Choáng 2s · khiên tắt', 1.2, true); }
     const vl = Math.hypot(vx, vz) || 1, kx = vx / vl * 0.7 + ax * 0.5, kz = vz / vl * 0.7 + az * 0.5, kl = Math.hypot(kx, kz) || 1;
-    pl.kbx = kx / kl * 30; pl.kbz = kz / kl * 30; pl.vy = Math.max(pl.vy, 24); pl.boostLock = pl.boostLock;
+    const f1 = !!c.dv, am = pl.char === 'arty' ? 0.5 : 1, kb = (f1 ? 34 : 16) * am; /* F1: đẩy xa hơn chút; Centurion: đẩy ngắn, văng thấp; Pháo giảm 50% */
+    pl.kbx = kx / kl * kb; pl.kbz = kz / kl * kb; pl.vy = Math.max(pl.vy, (f1 ? 24 : 8) * am);
     burst(pCenter(), 24, 18, 0xffe0a0, 0.5, 2); shake(0.9); S5('hurt');
     if (c.dv) { c.hs = Math.min(c.hs, 0.6); } else { c.v *= 0.7; }
   }
   pl.pos.x = c.pos.x + ax * lim; pl.pos.z = c.pos.z + az * lim;
 }
 
+function b5Ai(c, dmg, vel, vx, vz, stun) {
+  if (!MP.ai || !gh.alive || gh.pos.y >= 6 || (c.y || 0) > 2) return;
+  const dx = gh.pos.x - c.pos.x, dz = gh.pos.z - c.pos.z, d = Math.hypot(dx, dz), lim = c.rr + 2.2; if (d >= lim) return;
+  const ax = d > 0.01 ? dx / d : 1, az = d > 0.01 ? dz / d : 0;
+  if (vel > 10 && (c.acd || 0) <= 0) {
+    c.acd = 0.9; const ok = aiHurt(dmg * 0.9, { air: true }); /* AI nhận 90% sát thương */
+    if (ok) {
+      const vl = Math.hypot(vx, vz) || 1, kx = vx / vl * 0.7 + ax * 0.5, kz = vz / vl * 0.7 + az * 0.5, kl = Math.hypot(kx, kz) || 1; const kb = (c.dv ? 34 : 16) * (AI.ch === 'arty' ? 0.5 : 1); AI.kx = kx / kl * kb; AI.kz = kz / kl * kb;
+      if (stun) { AIU.stun = Math.max(AIU.stun, 2); AIU.shOff = Math.max(AIU.shOff, 2); AI.shOn = false; gh.sh = 0; }
+      burst(MP.ghostC, 24, 18, 0xffe0a0, 0.5, 2); S5('hurt');
+    }
+    if (c.dv) c.hs = Math.min(c.hs, 0.6); else c.v *= 0.7;
+  }
+  gh.tp.x = c.pos.x + ax * lim; gh.tp.z = c.pos.z + az * lim; gh.pos.x = gh.tp.x; gh.pos.z = gh.tp.z;
+}
+/* AI nhìn đường chạy của F1 / hướng Centurion: sắp bị đâm thì bật Shield (nếu có), không thì lướt né */
+function b5AIAvoid(heli, rb) {
+  if (!gh.alive || gh.pos.y > 6 || AIU.stun > 0 || (AI.b5Cd || 0) > 0 || R5.st === 'intro' || R5.st === 'count') return;
+  const gx = gh.pos.x, gz = gh.pos.z, o = AI._o || (AI._o = {}); let best = null;
+  for (const c of [...C5.f, C5.n]) {
+    const f = !!c.dv; if (f && c.st !== 'run') continue;
+    for (const tt of [0.25, 0.5, 0.8, 1.1]) {
+      let px, pz, hx, hz;
+      if (f) { tr5At(c.s + c.v * tt, c.lane, o); px = o.x + c.dev.x; pz = o.z + c.dev.z; hx = Math.sin(o.yaw); hz = Math.cos(o.yaw); }
+      else { px = c.pos.x + Math.sin(c.yaw) * c.v * tt; pz = c.pos.z + Math.cos(c.yaw) * c.v * tt; hx = Math.sin(c.yaw); hz = Math.cos(c.yaw); }
+      if (c.v > 8 && Math.hypot(px - gx, pz - gz) < c.rr + 4) { if (!best || tt < best.tt) best = { tt, px, pz, hx, hz }; break; }
+    }
+  }
+  if (!best) return;
+  const side = (gx - best.px) * best.hz - (gz - best.pz) * best.hx, sg = side >= 0 ? 1 : -1; /* hướng thoát: vuông góc đường xe, ra xa điểm va */
+  AI.b5Cd = 0.6;
+  if (best.tt <= 0.55 && AI.shState === 'ready' && AI.sh > 0 && !AIU.sr && AIU.shOff <= 0) { AI.b5Sh = 0.8; return; }
+  AI.b5Ang = Math.atan2(best.hz * sg, -best.hx * sg); AI.b5T = 0.8; aiDodge(0, 1, heli, rb);
+}
 /* ---- ống máu chung ---- */
 B5.pool = (key, dmg, pos) => {
   const pt = B5.parts[key]; if (pt) { pt.flash = 0.12; if (pt.markT > 0) dmg *= 1.08; }
@@ -4104,8 +4177,8 @@ B5.drain = dmg => {
 };
 B5.slowKey = key => { const c = C5.f.find(x => x.key === key); if (c) c.slowT = 3; else if (key === 'nas') { C5.n.hs = Math.min(C5.n.hs, 0.6); } };
 function refreshPP5() {
-  for (const c of C5.f) B5.pp[c.key].set(c.pos.x, 1.8, c.pos.z);
-  B5.pp.nas.set(C5.n.pos.x, 2.6, C5.n.pos.z); B5.pos.copy(C5.n.pos);
+  for (const c of C5.f) B5.pp[c.key].set(c.pos.x, 1.8 + (c.y || 0), c.pos.z);
+  B5.pp.nas.set(C5.n.pos.x, 2.6 + (C5.n.y || 0), C5.n.pos.z); B5.pos.copy(C5.n.pos);
 }
 B5.refresh = refreshPP5;
 B5.bodyTest = () => false;
@@ -4119,9 +4192,9 @@ B5.idle = dt => {
 B5.reset = function () {
   const c = B5.parts.core; c.max = 6500; c.hp = c.max; c.alive = true; for (const k of B5.keys) { const p = B5.parts[k]; p.flash = 0; p.markT = 0; p.alive = true; }
   Object.assign(B5, { phase: 1, alive: true, state: 'idle', atk: null, stagger: 0, dying: 0, vuln: 1 });
-  R5.round = 0; tr5Build(); B5.root.visible = true; TR5.group.visible = true;
-  for (const f of C5.f) { f1Grid(f); f.mesh.visible = true; }
-  const n = C5.n; n.pos.set(0, 0, 70); n.yaw = Math.PI; n.v = 0; n.kb.set(0, 0, 0); n.vol = 0; n.vt = 0; n.hs = 1; n.pcd = 0; n.ang = 0; n.mesh.visible = true;
+  NX5 = null; R5.round = 0; tr5Build(); pl.shOff = 0; B5.root.visible = true; TR5.group.visible = true;
+  for (const f of C5.f) { f1Grid(f); f.y = 0; f.vy = 0; f.mesh.rotation.z = 0; f.mesh.visible = true; }
+  const n = C5.n; n.y = 0; n.vy = 0; n.mesh.rotation.z = 0; n.pos.set(0, 0, 70); n.yaw = Math.PI; n.v = 0; n.kb.set(0, 0, 0); n.vol = 0; n.vt = 0; n.hs = 1; n.pcd = 0; n.ang = 0; n.mesh.visible = true;
   n.mg.forEach((m, i) => { m.cd = 1.5 + i; m.n = 0; m.g = 0; }); Object.assign(n.las, { st: 'off', t: 0, seeT: 0, noT: 0, aimT: 0, gT: 0, tick: 0, yaw: 0, pit: 0 }); n.mesh.userData.tur.visible = false; lasBeam.visible = false;
   pairT5.ab = pairT5.an = pairT5.bn = 0; R5.st = 'intro'; R5.cd = 0; R5.wait = 0; pl.kbx = pl.kbz = 0; tr5Lights(3, false);
   for (const f of C5.f) f1Pose(f, 0); refreshPP5();
@@ -4147,20 +4220,25 @@ function updateBoss5(dt) {
     if (n !== R5.lastN && n >= 1) { R5.lastN = n; say(String(n), '', 0.9, true); S5('warn'); }
     if (R5.cd <= 0) { R5.st = 'race'; for (const c of C5.f) { c.st = 'run'; } tr5Lights(3, true); say('GO!', '', 1.0, true); S5('boost'); }
   } else if (R5.st === 'race') {
+    if (!NX5 && C5.f.some(c => c.st === 'wait')) { R5.round++; tr5Stage({ x: TR5.p0.x, z: TR5.p0.z, yaw: TR5.yaw0 }); }
     if (C5.f.every(c => c.st === 'wait')) { R5.st = 'swap'; R5.wait = 0.8; say('VỀ ĐÍCH', 'Đường đua mới ngay tại đây', 1.2, true); }
   } else if (R5.st === 'swap') {
-    R5.wait -= dt; if (R5.wait <= 0) { R5.round++; tr5Build({ x: TR5.p0.x, z: TR5.p0.z, yaw: TR5.yaw0 }); for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } flatRing(TR5.p0.x, TR5.p0.z, 2, 40, 0xffd24a, 0.8, 3); R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); say('ĐƯỜNG ĐUA MỚI', '', 1.6, true); S5('transform'); }
+    R5.wait -= dt; if (R5.wait <= 0) { if (NX5) tr5Swap(); else { R5.round++; tr5Build({ x: TR5.p0.x, z: TR5.p0.z, yaw: TR5.yaw0 }); } for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); say('ĐƯỜNG ĐUA MỚI', '', 1.6, true); S5('transform'); }
   }
   if (barrier.push > 0) { /* lá chắn đẩy NASCAR */ const n = C5.n, dx = n.pos.x - barrier.pos.x, dz = n.pos.z - barrier.pos.z, d = Math.hypot(dx, dz); if (d < 30 && d > 0.01) { n.kb.x += dx / d * 40 * dt; n.kb.z += dz / d * 40 * dt; } }
+  for (const c of [...C5.f, C5.n]) {
+    c.acd = Math.max(0, (c.acd || 0) - dt);
+    if ((c.vy || 0) !== 0 || (c.y || 0) > 0) { c.vy = (c.vy || 0) - 24 * dt; c.y = (c.y || 0) + c.vy * dt; c.mesh.rotation.z = Math.sin(G.time * 9) * 0.35; if (c.y <= 0) { c.y = 0; c.vy = 0; c.mesh.rotation.z = 0; explode(V3(c.pos.x, 1, c.pos.z), 1.2, 0xffc060); shake(0.3); S5('boom', 1); } c.mesh.position.y = c.y; }
+  }
   const prev = C5.f.map(c => c.pos.clone()), pn = C5.n.pos.clone();
   if (B.slowT > 0) { /* hiệu ứng làm chậm chung (AI Punch) */ for (const c of C5.f) c.slowT = Math.max(c.slowT, 0.5); }
   for (const c of C5.f) f1Step(c, dt); nasStep(C5.n, dt);
   pairT5.ab = Math.max(0, pairT5.ab - dt); pairT5.an = Math.max(0, pairT5.an - dt); pairT5.bn = Math.max(0, pairT5.bn - dt);
   const [a, b] = C5.f, n = C5.n;
-  b5Pair(a, b, a.rr + b.rr, 'ab', 130, 5); b5Pair(a, n, a.rr + n.rr, 'an', 100, 3); b5Pair(b, n, b.rr + n.rr, 'bn', 100, 3);
+  b5Pair(a, b, a.rr + b.rr, 'ab', 100, 5); b5Pair(a, n, a.rr + n.rr, 'an', 75, 3); b5Pair(b, n, b.rr + n.rr, 'bn', 75, 3);
   C5.f.forEach((c, i) => b5Barrier(c, prev[i].x, prev[i].z)); b5Barrier(n, pn.x, pn.z);
-  for (const c of C5.f) { const o = c.o, tx = Math.sin(o.yaw), tz = Math.cos(o.yaw); b5Player(c, 22, c.v, tx * c.v, tz * c.v); }
-  b5Player(n, 12, n.v, Math.sin(n.yaw) * n.v, Math.cos(n.yaw) * n.v);
+  for (const c of C5.f) { const o = c.o, tx = Math.sin(o.yaw), tz = Math.cos(o.yaw); b5Player(c, 22, c.v, tx * c.v, tz * c.v, true); b5Ai(c, 22, c.v, tx * c.v, tz * c.v, true); }
+  b5Player(n, 12, n.v, Math.sin(n.yaw) * n.v, Math.cos(n.yaw) * n.v, true); b5Ai(n, 12, n.v, Math.sin(n.yaw) * n.v, Math.cos(n.yaw) * n.v, true);
   if (pl.kbx || pl.kbz) { pl.pos.x += pl.kbx * dt; pl.pos.z += pl.kbz * dt; const k = Math.exp(-3.5 * dt); pl.kbx *= k; pl.kbz *= k; if (Math.abs(pl.kbx) + Math.abs(pl.kbz) < 0.5) pl.kbx = pl.kbz = 0; const r = Math.hypot(pl.pos.x, pl.pos.z), lim = ARENA_R - 3; if (r > lim) { pl.pos.x *= lim / r; pl.pos.z *= lim / r; } }
   refreshPP5();
 }
@@ -4225,7 +4303,7 @@ function aiHurt(amount, o) {
   pl.lastBlocked = true; o = o || {};
   if (!gh.alive || G.state !== 'playing') return false;
   if (AI.inv > 0 && !o.noInv) return false;
-  amount *= DIFFS[G.diff].dmg * (G.boss === 1 ? 0.9 : 1.1); if (AI.ch === 'arty' && gh.tk > 0.5) amount *= 0.75; if (AI.pOn) amount *= 0.7;
+  amount *= DIFFS[G.diff].dmg * (G.boss === 1 ? 0.9 : 1.1); if (AI.ch === 'arty' && gh.tk > 0.5) amount *= 0.75; if (AI.pOn) amount *= 0.7; if (WK.on || AIU.wk > 0) amount *= 0.75;
   if (!o.pierce && AI.shOn) {
     AI.sh -= amount * (o.shieldMul || 1); AI.shHit = 2; burst(MP.ghostC, 6, 8, 0x7af0ff, 0.3, 0);
     if (AI.sh <= 0) { AI.sh = 0; AI.shState = 'broken'; AI.shT = 6; AI.shOn = false; burst(MP.ghostC, 30, 14, 0x9aeaff, 0.7, 3); }
@@ -4270,11 +4348,11 @@ function aiTick(dt) {
   if (!gh.alive) { gh.sh = 0; gh.m = 0; return; }
   if (G.intro > 0 || !B.alive) { gh.sh = 0; return; }
   if (AI.kx || AI.kz) { gh.tp.x += AI.kx * dt; gh.tp.z += AI.kz * dt; const dk = Math.exp(-3 * dt); AI.kx *= dk; AI.kz *= dk; if (Math.abs(AI.kx) + Math.abs(AI.kz) < 0.3) AI.kx = AI.kz = 0; }
-  AI.formCd -= dt; AI.transT -= dt; AI.keyT -= dt; AI.dirT -= dt; AI.evCd -= dt; AI.mFlash -= dt; AI.shHit -= dt; AI.dashCd -= dt; AI.holdRobot -= dt; AI.pCd -= dt; AI.rkT -= dt; AI.liftT -= dt;
+  AI.formCd -= dt; AI.transT -= dt; AI.keyT -= dt; AI.dirT -= dt; AI.evCd -= dt; AI.mFlash -= dt; AI.shHit -= dt; AI.dashCd -= dt; AI.b5Sh = Math.max(0, (AI.b5Sh || 0) - dt); AI.b5T = Math.max(0, (AI.b5T || 0) - dt); AI.b5Cd = Math.max(0, (AI.b5Cd || 0) - dt); AI.holdRobot -= dt; AI.pCd -= dt; AI.rkT -= dt; AI.liftT -= dt;
   if (AI.dashT <= 0 && !AI.stab) AI.en = Math.min(100, AI.en + (gh.tk > 0.5 ? 20 : AI.ch === 'heli' ? 22 : AI.ch === 'arty' ? 12 : 15) * dt);
   AIU.stun = Math.max(0, AIU.stun - dt); AIU.wk = Math.max(0, AIU.wk - dt); AIU.shOff = Math.max(0, AIU.shOff - dt);
   if (!AIU.used && AI.hp < AI.max * 0.3) {
-    if (AI.ch === 'arty') { AIU.used = true; AIU.wk = 8; AIU.stun = 1.5; sfx('weak'); say('AI: LÀM SUY YẾU', 'Boss nhận +25% sát thương', 1.6, true); burst(MP.ghostC, 30, 18, 0xb070ff, 0.6, 0); }
+    if (AI.ch === 'arty') { AIU.used = true; AIU.wk = 8; AIU.stun = 1.5; sfx('weak'); say('AI: LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 1.6, true); burst(MP.ghostC, 30, 18, 0xb070ff, 0.6, 0); }
     else if (AI.ch === 'heli') { AIU.used = true; AIU.sr = true; AIU.srT = 0; AIU.rkc = 2; AI.holdRobot = 1e9; AI.formCd = 0; sfx('superOn'); say('AI: SUPER ROBOT', '', 1.6, true); burst(MP.ghostC, 40, 22, 0xffd24a, 0.7, 0); }
   }
   if (AIU.sr) {
@@ -4293,12 +4371,13 @@ function aiTick(dt) {
   const threat = aiThreat();
   if (AI.shState === 'broken') { AI.shT -= dt; if (AI.shT <= 0) { AI.shState = 'ready'; AI.sh = AI.shMax * 0.4; } }
   else if (!AI.shOn && AI.shHit <= 0) AI.sh = Math.min(AI.shMax, AI.sh + 16 * dt);
-  const wantSh = rescue ? (rd < 10 && threat) : (AI.mode === 'cau' || (threat && (AI.mode === 'def' || AI.hp < AI.max * 0.4)));
+  const wantSh = (rescue ? (rd < 10 && threat) : (AI.mode === 'cau' || (threat && (AI.mode === 'def' || AI.hp < AI.max * 0.4)))) || AI.b5Sh > 0;
   AI.shOn = wantSh && AI.shState === 'ready' && AI.sh > 0 && !trans && !AIU.sr && AIU.stun <= 0 && AIU.shOff <= 0; if (AI.shOn) AI.sh = Math.max(0, AI.sh - 6 * dt); gh.sh = AI.shOn ? 1 : 0;
   /* evade: when the boss locks onto us, sprint sideways */
   if (threat && !AI.thr) AI.react = 0.06 + Math.random() * 0.1; AI.thr = threat; if (threat) AI.react -= dt;
   if (threat && AI.react <= 0 && AI.evCd <= 0) { if (rescue) { AI.ringDir = -(AI.ringDir || 1); AI.evCd = 1.2; } else aiDodge(dx, dz, heli, robot); }
   AI.evade = Math.max(0, AI.evade - dt);
+  if (G.boss === 5) b5AIAvoid(heli, robot);
   /* form */
   let wantRobot = !rescue && (AI.holdRobot > 0 || (AI.mode === 'chg' ? dist < (heli ? 18 : 30) : dist < 13));
   if (tankU() && !rescue && AI.holdRobot <= 0) wantRobot = dist < 20 && (robot ? AI.en < 40 : AI.en < 20);
@@ -4312,12 +4391,12 @@ function aiTick(dt) {
   if (AI.mode === 'fol') {
     const sy = Math.sin(pl.yaw), cy = Math.cos(pl.yaw); tx = pl.pos.x + cy * 9 - sy * 3; tz = pl.pos.z - sy * 9 - cy * 3;
   } else {
-    let R = st[3] * (AI.mode === 'def' ? 1.9 : AI.mode === 'cau' || AIU.wk > 0 ? 1.45 : 1);
+    let R = st[3] * (AI.mode === 'def' ? 1.9 : AI.mode === 'cau' ? 1.45 : 1);
     if (AI.mode === 'chg') R = rb ? 6.5 : 14;
     if (AIU.sr) { if (AIU.srT >= 7) R = st[3] * 1.6; else if (!threat && (AI.mode === 'atk' || AI.mode === 'chg' || AI.mode === 'foc')) R = 7; }
     const a = aw + AI.dir * 0.5; tx = tp.x + Math.sin(a) * R; tz = tp.z + Math.cos(a) * R;
   }
-  if (AI.evade > 0) { const pa = Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; tx = gh.pos.x + Math.sin(pa) * 30; tz = gh.pos.z + Math.cos(pa) * 30; }
+  if (AI.evade > 0) { const pa = AI.b5T > 0 ? AI.b5Ang : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; tx = gh.pos.x + Math.sin(pa) * 30; tz = gh.pos.z + Math.cos(pa) * 30; }
   if (rescue) {
     if (rd > 7) { tx = pl.pos.x + (gh.pos.x - pl.pos.x) / rd * 4; tz = pl.pos.z + (gh.pos.z - pl.pos.z) / rd * 4; if (rd > 18 && AI.dashT <= 0 && AI.dashCd <= 0 && !robot && !AI.stab && !trans) { const hc = heli ? 33 : 35; if (AI.en >= hc) { AI.en -= hc; AI.dashT = heli ? 0.4 : 0.3; AI.dspd = heli ? 105 : 48; AI.dvx = (pl.pos.x - gh.pos.x) / rd; AI.dvz = (pl.pos.z - gh.pos.z) / rd; AI.dashCd = heli ? 0.5 : 0.4; burst(MP.ghostC, 20, 12, 0x7af0ff, 0.4, 0); } } }
     else { AI.ringA = (AI.ringA || 0) + (AI.ringDir || 1) * 1.7 * dt; tx = pl.pos.x + Math.sin(AI.ringA) * 3.5; tz = pl.pos.z + Math.cos(AI.ringA) * 3.5; }
@@ -4325,11 +4404,13 @@ function aiTick(dt) {
   { const mind = AI.mode === 'fol' ? 6 : 9, pushd = AI.mode === 'fol' ? 7.5 : 11; if (Math.hypot(pl.pos.x - tx, pl.pos.z - tz) < mind && pl.alive) { const ax = tx - pl.pos.x, az = tz - pl.pos.z, al = Math.max(0.1, Math.hypot(ax, az)); tx = pl.pos.x + ax / al * pushd; tz = pl.pos.z + az / al * pushd; } }
   const lim = ARENA_R - 8, lim2 = rescue ? ARENA_R : lim, tr = Math.hypot(tx, tz); if (tr > lim2) { tx *= lim2 / tr; tz *= lim2 / tr; }
   const mx = tx - gh.tp.x, mz = tz - gh.tp.z, ml = Math.hypot(mx, mz);
-  let spd = (rb ? (AI.ch === 'arty' ? 8 : heli ? 15.6 : 10) : st[2]) * 0.85 * (AI.shOn ? 0.5 : 1) * (trans ? 0.4 : 1) * (AI.evade > 0 ? 1.25 : 1) * (rescue && rd > 7 ? 1.3 : 1) * (AIU.sr ? 1.3 : 1) * (tankU() ? 1.15 : 1);
+  let spd = (rb ? (AI.ch === 'arty' ? 8 : heli ? 15.6 : 10) : st[2]) * 0.85 * (AI.shOn ? 0.5 : 1) * (trans ? 0.4 : 1) * (AI.evade > 0 ? 1.25 : 1) * (rescue && rd > 7 ? 1.3 : 1) * (AIU.sr ? 1.3 : 1) * (tankU() ? 1.15 : 1) * (AIU.wk > 0 ? 0.75 : 1);
   if (AI.dashT > 0) { AI.dashT -= dt; gh.tp.x += AI.dvx * AI.dspd * dt; gh.tp.z += AI.dvz * AI.dspd * dt; const rr = Math.hypot(gh.tp.x, gh.tp.z); if (rr > lim) { gh.tp.x *= lim / rr; gh.tp.z *= lim / rr; } }
   else if (!(AI.sS === 'ch' || AI.pOn) && ml > 0.5 && AIU.stun <= 0) { const s = Math.min(ml, spd * dt) / ml; gh.tp.x += mx * s; gh.tp.z += mz * s; }
   let wy = heli && !rb ? (G.boss === 2 ? 22 : clamp(tp.y, 6, 16)) : 0; if (AI.liftT > 0 && heli) { wy = Math.max(wy, rb ? 16 : 22); if (rb) { AI.en = Math.max(0, AI.en - 24 * dt); if (AI.en <= 0) AI.liftT = 0; } } gh.tp.y += clamp(wy - gh.tp.y, -14 * dt, 14 * dt);
   gh.ty = Math.atan2(dx, dz); gh.ay = gh.ty; gh.ap = Math.atan2(tp.y - (gh.pos.y + 2), dist);
+  /* người chơi và AI không đi xuyên nhau (khi cùng ở dưới đất) */
+  if (pl.alive && gh.alive && Math.abs(pl.pos.y - gh.pos.y) < 4.5) { const sx = gh.pos.x - pl.pos.x, sz = gh.pos.z - pl.pos.z, sd = Math.hypot(sx, sz), mn = 3.4; if (sd < mn) { const nx = sd > 0.01 ? sx / sd : 1, nz = sd > 0.01 ? sz / sd : 0, ov = (mn - sd) / 2; pl.pos.x -= nx * ov; pl.pos.z -= nz * ov; gh.tp.x += nx * ov; gh.tp.z += nz * ov; gh.pos.x += nx * ov; gh.pos.z += nz * ov; } }
   /* revive the player */
   if (!pl.alive && MP.revUsed.h < 1) {
     if (Math.hypot(pl.pos.x - gh.pos.x, pl.pos.z - gh.pos.z) < 8) { AI.revT += dt; AI.hp = Math.min(AI.max, AI.hp + 25 * dt); gh.hp = Math.round(AI.hp / AI.max * 100); if (AI.revT >= (AI.ch === 'arty' ? 2 : 3)) { AI.revT = 0; mpOnEvent({ t: 'rv', to: 'h', f: 'g' }); } } else AI.revT = 0;
@@ -4337,7 +4418,7 @@ function aiTick(dt) {
   } AI.revT = 0;
   /* attack */
   AI.fireT -= dt; const busy = AIU.stun > 0 ? true : aiSkills(dt, dist, rb, heli, tp); gh.m = AI.mFlash > 0 || AI.stab ? 1 : 0;
-  if (!AI.shOn && !trans && !busy && !(AIU.wk > 0) && dist < (AI_MAXR[AI.ch] || 70)) {
+  if (!AI.shOn && !trans && !busy && dist < (AI_MAXR[AI.ch] || 70)) {
     const slow = (AI.mode === 'def' ? 1.6 : 1) / (AIU.sr ? 1.3 : 1);
     if (AI.ohT > 0) { AI.ohT -= dt; if (AI.ohT <= 0) AI.heat = 0.3; }
     else if (heli && !rb && AI.heat > 0) AI.heat = Math.max(0, AI.heat - 0.12 * dt);
@@ -4361,7 +4442,7 @@ function clearInv() { if (AI.pass) { if (AI.inv > 0 && AI.inv <= 0.13) AI.inv = 
 /* ---- skills: dash (Lướt), heli boost-dodge, tank stab (Đâm), arty Punch, heli rockets — same costs/cooldowns as the player ---- */
 function aiDodge(dx, dz, heli, rb) {
   AI.evade = 1.3; AI.evDir = Math.random() < 0.5 ? 1 : -1; AI.evCd = G.boss === 4 ? 0.9 : 0.7;
-  const pa = Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; let sp = 0, cost = 0, t = 0;
+  const pa = AI.b5T > 0 ? AI.b5Ang : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; let sp = 0, cost = 0, t = 0;
   if (AI.sS === 'ch') AI.sS = 'idle'; AI.pOn = false;
   if ((!AI.shOn || AI.mode === 'def') && AI.dashCd <= 0 && AI.dashT <= 0 && !rb && !AI.stab) {
     if (heli && AI.en >= (AI.mode === 'atk' ? 83 : 33)) { if (AI.shOn) { AIU.shOff = 0.5; AI.shOn = false; gh.sh = 0; } sp = 105; t = 0.4; cost = 33; for (const e of eproj) if (e.kind === 'missile' && e.pos.distanceTo(MP.ghostC) < 14) e.lostT = 0.1; }
