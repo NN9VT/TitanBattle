@@ -987,7 +987,7 @@ function gaussStep(s, dt) {
   for (let j = 0; j < n; j++) {
     s.pos.addScaledVector(s.vel, dt / n);
     const h = bossTest(s.pos, 2.6);
-    if (h && h !== 'body' && !s.hitK[h]) { s.hitK[h] = 1; bossDamage(h, s.dmg, s.pos); explode(s.pos, 1.8, 0xffffff); shake(0.6); }
+    if (h && h !== 'body' && !s.hitK[h]) { s.hitK[h] = 1; bossDamage(h, s.dmg, s.pos); if (G.boss === 5) b5Knock(h, s.dir.x, s.dir.z, 46, 22); explode(s.pos, 1.8, 0xffffff); shake(0.6); }
     for (const e of eproj.slice()) if (e.pos.distanceTo(s.pos) < 4.5) { if (e.kind === 'missile') missileDie(e); else killE(e); }
   }
   rockSeg(a0, s.pos, s.dmg, s.hitR);
@@ -1164,7 +1164,7 @@ function updatePlayer(dt) {
     for (const key of B.keys) {
       const b = B.parts[key]; if ((!b.alive && key !== 'core' && !B.regen) || (pl.stabHit && pl.stabHit[key])) continue;
       const wp = bossPartPos(key), t = clamp(wp.clone().sub(a0).dot(ab) / ab.lengthSq(), 0, 1), cp = a0.clone().addScaledVector(ab, t);
-      if (wp.distanceTo(cp) < b.r + 1.8) { pl.stabHit[key] = 1; G.mel = true; bossDamage(key, 156, wp.clone().lerp(cp, 0.5)); G.mel = false; burst(wp, 36, 22, 0x9aeaff, 0.6, 2); shake(0.7); }
+      if (wp.distanceTo(cp) < b.r + 1.8) { pl.stabHit[key] = 1; G.mel = true; bossDamage(key, 156, wp.clone().lerp(cp, 0.5)); G.mel = false; if (G.boss === 5) b5Knock(key, pl.stabDir.x, pl.stabDir.z, 30, 16); burst(wp, 36, 22, 0x9aeaff, 0.6, 2); shake(0.7); }
     }
     rockSeg(a0, a1, 156, pl.stabHit || (pl.stabHit = {}));
     emit(a1.x, a1.y, a1.z, rnd(-2, 2), rnd(-2, 2), rnd(-2, 2), 0x9aeaff, 0.3, 0);
@@ -3144,6 +3144,8 @@ function sfx(n, a) {
     case 'transform': for (let i = 0; i < 4; i++) { noise(0.06, { ft: 'bandpass', f: 1400, q: 4, vol: 0.14, at: i * 0.22 }); tone(120, 0.08, { type: 'square', vol: 0.1, at: i * 0.22 }); } tone(180, 0.9, { type: 'sawtooth', to: 520, vol: 0.06, lp: 1500, vib: [9, 60] }); break;
     case 'gtick': { const k = a || 0; tone(260 + k * 1300, 0.1, { type: 'sine', vol: 0.09 + 0.08 * k, lp: 3000 }); noise(0.08, { ft: 'highpass', f: 2500 + k * 3000, vol: 0.04 + 0.05 * k }); break; }
     case 'gdark': tone(70, 1.5, { type: 'sawtooth', to: 45, vol: 0.14, lp: 300, send: 0.3 }); tone(900, 1.5, { type: 'sine', to: 2400, vol: 0.05, a: 1.2, vib: [14, 30] }); break;
+    case 'clap': for (let i = 0; i < 46; i++) { const at = i * 0.065 + Math.random() * 0.05, env = Math.sin(Math.min(1, i / 46) * Math.PI) * 0.9 + 0.1; noise(0.06, { ft: 'bandpass', f: 1400 + Math.random() * 2800, q: 0.7, vol: 0.13 * env, at }); } break;
+    case 'fw': noise(0.45, { ft: 'bandpass', f: 2600, to: 400, q: 0.9, vol: 0.14 }); tone(900, 0.3, { type: 'sine', to: 180, vol: 0.07 }); break;
     case 'lasHum': tone(80, 3.2, { type: 'sawtooth', vol: 0.12, lp: 650, vib: [7, 12], hold: true, a: 0.15, rel: 0.3 }); tone(160, 3.2, { type: 'square', vol: 0.035, lp: 900, vib: [11, 8], hold: true, a: 0.15, rel: 0.3 }); for (let i = 0; i < 7; i++) noise(0.6, { ft: 'bandpass', f: 1800, q: 2, vol: 0.04, at: i * 0.45, a: 0.2 }); break;
     case 'lasZap': for (let i = 0; i < 6; i++) { const at = i * 0.035 + Math.random() * 0.02; noise(0.03, { ft: 'highpass', f: 2500 + Math.random() * 3000, vol: 0.2, at }); tone(1200 + Math.random() * 2500, 0.025, { type: 'square', vol: 0.06, at, lp: 4000 }); } break;
     case 'gfire': noise(0.7, { ft: 'bandpass', f: 4500, to: 300, q: 0.7, vol: 0.45, send: 0.5 }); tone(1800, 0.5, { type: 'sine', to: 90, vol: 0.28, send: 0.4 }); tone(55, 0.9, { type: 'sine', to: 30, vol: 0.35 }); break;
@@ -3252,6 +3254,7 @@ function bedStop() {
 /* ---- per-frame detection ---- */
 function sfxTick(dt) {
   if (!SND.ctx) return;
+  if (ENG5.on && (G.boss !== 5 || G.state !== 'playing')) eng5Mute();
   if (G.state === 'playing' && !SND.started) { SND.started = true; bedStart(G.boss); bossEntrance(); SND.nextVoice = 10 + sr() * 5; SND.partA = {}; SND.phase = B.phase || 1; SND.bossAlive = true; SND.drumT = 2; SND.kT = pl.kTarget; SND.lastCd = pl.fireCd; }
   if (!SND.started) return;
   const fc = pl.fireCd; if (fc > SND.lastCd + 0.005 && pl.alive) playerShot(); SND.lastCd = fc;
@@ -3979,7 +3982,7 @@ function b5From() { const o = {}; tr5At(R5.endS || 2 * TR5.len, 0, o); return { 
 function b5PickEnd() { /* chạy 2 vòng + thêm 25–75% vòng; điểm dừng cách vạch cũ ≥100 để trận đánh dời chỗ */
   const L = TR5.len, o = {}, p0 = TR5.p0, ok = []; let far = 0.5, fd = -1;
   for (let i = 0; i < 14; i++) { const f = 0.25 + 0.5 * i / 13; tr5At(f * L, 0, o); const d = Math.hypot(o.x - p0.x, o.z - p0.z); if (d >= 100) ok.push(f); if (d > fd) { fd = d; far = f; } }
-  R5.endS = (2 + (ok.length ? ok[(Math.random() * ok.length) | 0] : far)) * L; b5Marker();
+  R5.endS = (2 + (ok.length ? ok[(Math.random() * ok.length) | 0] : far)) * L; b5MarkerOff();
 }
 let MK5 = null; /* vạch + cổng đèn báo trước chỗ F1 sẽ dừng (đường mới bắt đầu ở đây) */
 function b5MarkerOff() { if (MK5) { B5.root.remove(MK5); MK5.traverse(o => { if (o.geometry && o.geometry !== UB) o.geometry.dispose(); }); MK5 = null; } }
@@ -4020,6 +4023,65 @@ B5.root.add(buildStands5());
   const wm = new THREE.MeshLambertMaterial({ color: 0xc4c8ce, emissive: 0x2c2f34, side: THREE.DoubleSide }), wall = new THREE.Mesh(new THREE.CylinderGeometry(205, 205, 16, 96, 1, true), wm); wall.position.y = 8; B5.root.add(wall);
   const cap = new THREE.Mesh(new THREE.TorusGeometry(205, 0.7, 6, 96), new THREE.MeshBasicMaterial({ color: 0xe8ecf2 })); cap.rotation.x = Math.PI / 2; cap.position.y = 16.2; B5.root.add(cap);
 }
+/* ===== Boss 5: hiệu ứng (chữ chạy trên tường, pháo hoa, vệt bánh, đèn pha, tiếng động cơ) ===== */
+const LED5 = { cv: null, tx: null, mesh: null, t: 0 };
+{
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(27, 1);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(204.6, 204.6, 6, 120, 1, true), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.y = 10.5; m.visible = false; B5.root.add(m); LED5.cv = cv; LED5.tx = tx; LED5.mesh = m;
+}
+function led5(txt, dur, hex) { /* chữ chạy vòng quanh tường */
+  const L = LED5, g = L.cv.getContext('2d'); g.clearRect(0, 0, 1024, 128); g.save(); g.translate(1024, 0); g.scale(-1, 1);
+  g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, 0, 1024, 128); g.font = '900 80px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hex; g.shadowColor = hex; g.shadowBlur = 16; g.fillText(txt, 512, 68); g.restore();
+  L.tx.needsUpdate = true; L.t = dur; L.mesh.visible = true;
+}
+function fw5(dt) { /* pháo hoa ngẫu nhiên */
+  if (!(R5.fw > 0)) return; R5.fw -= dt; R5.fwT = (R5.fwT || 0) - dt;
+  if (R5.fwT <= 0) { R5.fwT = rnd(0.2, 0.55); const a = rnd(0, TAU), r = rnd(110, 200), p = V3(Math.sin(a) * r, rnd(35, 75), Math.cos(a) * r), hex = [0xff4060, 0xffd040, 0x40d0ff, 0x70ff80, 0xff80ff, 0xffffff][(Math.random() * 6) | 0]; burst(p, 70, 22, hex, 1.4, 4); burst(p, 25, 10, 0xffffff, 0.9, 3); S5('fw'); }
+}
+const SK5 = { mesh: null, n: 0, cap: 2000, o: new THREE.Object3D() };
+{ const m = new THREE.InstancedMesh(UB, new THREE.MeshBasicMaterial({ color: 0x0a0a0c, transparent: true, opacity: 0.55, depthWrite: false }), SK5.cap); m.count = 0; m.frustumCulled = false; m.renderOrder = 1; B5.root.add(m); SK5.mesh = m; }
+function sk5(x, z, yaw) { const m = SK5.mesh, o = SK5.o, i = SK5.n % SK5.cap; o.position.set(x, 0.13, z); o.rotation.set(0, yaw, 0); o.scale.set(0.55, 0.02, 1.6); o.updateMatrix(); m.setMatrixAt(i, o.matrix); SK5.n++; m.count = Math.min(SK5.n, SK5.cap); m.instanceMatrix.needsUpdate = true; }
+function sk5Clear() { SK5.n = 0; SK5.mesh.count = 0; }
+/* đèn pha Centurion + lóa mắt */
+{
+  const hl = new THREE.Group(), lamp = new THREE.MeshBasicMaterial({ color: 0xffffff }), beam = new THREE.MeshBasicMaterial({ color: 0xfff6cc, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), lamp); l.position.set(sx * 1.4, 1.7, 5.4); hl.add(l); const g = new THREE.ConeGeometry(17, 75, 18, 1, true); g.translate(0, -37.5, 0); g.rotateX(-Math.PI / 2); const c = new THREE.Mesh(g, beam); c.position.set(sx * 1.4, 1.7, 5.4); hl.add(c); }
+  hl.visible = false; C5.n.mesh.add(hl); C5.n.mesh.userData.hl = hl; C5.n.hlOn = false; C5.n.hlT = 6;
+}
+const GL5 = { v: 0, el: null }, CD5 = V3();
+{ const el = document.createElement('div'); el.className = 'hud'; el.style.cssText = 'inset:0;opacity:0;z-index:4;pointer-events:none;background:radial-gradient(circle,#fff 0,#fff 25%,rgba(255,244,200,.55) 70%,rgba(255,244,200,.25) 100%)'; $('gaussFlash').parentNode.appendChild(el); GL5.el = el; }
+function glare5(dt) {
+  const n = C5.n; let tg = 0;
+  if (B5.alive && n.hlOn && pl.alive && G.state === 'playing') {
+    const hx = Math.sin(n.yaw), hz = Math.cos(n.yaw), dx = pl.pos.x - n.pos.x, dz = pl.pos.z - n.pos.z, d = Math.hypot(dx, dz) || 1, ca = (dx * hx + dz * hz) / d;
+    if (d < 75 && ca > 0.96) { camera.getWorldDirection(CD5); const facing = -(CD5.x * hx + CD5.z * hz) / (Math.hypot(CD5.x, CD5.z) || 1); if (facing > 0.1) tg = clamp(1.1 - d / 75, 0.35, 0.9) * clamp((ca - 0.96) / 0.03, 0, 1) * clamp(facing * 1.6, 0, 1); }
+  }
+  GL5.v += (tg - GL5.v) * damp(tg > GL5.v ? 9 : 4, dt); GL5.el.style.opacity = GL5.v < 0.01 ? 0 : GL5.v.toFixed(2);
+}
+/* tiếng động cơ F1 (gần thì to, có hiệu ứng Doppler khi lao qua) */
+const ENG5 = { on: false, o: [], g: [] };
+function eng5Init() {
+  if (ENG5.on || !SND.ctx) return; const c = SND.ctx;
+  for (let i = 0; i < 2; i++) { const a = c.createOscillator(), b = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; f.frequency.value = 1100; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g); g.connect(SND.master); a.start(); b.start(); ENG5.o.push([a, b]); ENG5.g.push(g); }
+  ENG5.on = true;
+}
+function eng5Mute() { if (!ENG5.on) return; const t = SND.ctx.currentTime; for (const g of ENG5.g) g.gain.setTargetAtTime(0, t, 0.05); }
+function eng5Tick(dt) {
+  if (!SND.ctx || SND.muted) { eng5Mute(); return; } if (!ENG5.on) eng5Init(); if (!ENG5.on) return; const t = SND.ctx.currentTime, cp = camera.position;
+  C5.f.forEach((c, i) => {
+    const run = c.st === 'run' && B5.alive && G.state === 'playing' && (c.y || 0) < 0.5, dx = cp.x - c.pos.x, dz = cp.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+    const vol = run ? Math.pow(clamp(1 - d / 110, 0, 1), 2) * 0.075 : 0, vr = c.v * ((dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) / d); /* vr > 0: đang lao tới */
+    const f = (62 + c.v * 2.7) * (1 + clamp(vr * 0.004, -0.22, 0.22));
+    ENG5.o[i][0].frequency.setTargetAtTime(f, t, 0.05); ENG5.o[i][1].frequency.setTargetAtTime(f * 2.01, t, 0.05); ENG5.g[i].gain.setTargetAtTime(vol, t, 0.07);
+  });
+}
+/* Gauss và Đâm: đẩy lùi + hất F1 lên */
+function b5Knock(key, dx, dz, push, vy) {
+  const c = C5.f.find(x => x.key === key); if (!c || (c.kcd || 0) > 0) return; c.kcd = 0.5;
+  const l = Math.hypot(dx, dz) || 1; c.dv.x += dx / l * push; c.dv.z += dz / l * push; c.vy = Math.max(c.vy || 0, vy); c.hs = Math.min(c.hs, 0.5); c.stunT = Math.max(c.stunT || 0, 0.5); c.spin += (Math.random() < 0.5 ? -1 : 1) * 4;
+  burst(V3(c.pos.x, 2, c.pos.z), 24, 20, 0xffe0a0, 0.5, 2); S5('boom', 1);
+}
 function tr5Lights(n, green) { TR5.lights.forEach((m, i) => m.material.color.setHex(green ? 0x30ff60 : i < n ? 0xff2020 : 0x330000)); }
 
 /* ---- xe F1 ---- */
@@ -4042,6 +4104,9 @@ function f1Step(c, dt) {
     const before = Math.floor(c.s / L); c.s += c.v * dt;
     if (rem <= 1.5 || c.s >= (R5.endS || 2 * L) - 0.4) { c.s = R5.endS || 2 * L; c.v = 0; c.st = 'wait'; }
     if (Math.floor(c.s / L) > before) b5Lap(c);
+    if (c.v > 30 && TR5.vp[idx] < 58 && (c.y || 0) < 0.1) { /* cua gắt: vệt bánh + khói lốp */
+      c.sk = (c.sk || 0) - dt; if (c.sk <= 0) { c.sk = 0.04; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw); for (const sx of [-1, 1]) { const wx = c.pos.x - fx * 2.6 + rx * sx * 1.8, wz = c.pos.z - fz * 2.6 + rz * sx * 1.8; sk5(wx, wz, c.yaw); emit(wx, 0.4, wz, rnd(-1.5, 1.5), rnd(0.8, 2.4), rnd(-1.5, 1.5), 0xd2d2d2, rnd(0.6, 1.0), 0); } }
+    }
     if (Math.random() < dt * (c.v / 110) * 22) emit(c.pos.x, 0.6, c.pos.z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), 0xffd9a0, 0.3, 0);
   }
   f1Pose(c, dt);
@@ -4052,6 +4117,7 @@ function b5Lap(c) { C5.n.vol += 2 + (B5.phase >= 2 ? 1 : 0); C5.n.vt = 0; }
 /* ---- NASCAR ---- */
 function nasStep(n, dt) {
   const pm = PH([1, 1.1, 1.2]); n.hs = Math.min(1, n.hs + dt / 2); n.pcd = Math.max(0, n.pcd - dt); n.stunT = Math.max(0, (n.stunT || 0) - dt);
+  n.hlT -= dt; if (n.hlT <= 0) { n.hlOn = !n.hlOn; n.hlT = n.hlOn ? 3.5 : rnd(7, 12); n.mesh.userData.hl.visible = n.hlOn; } /* thỉnh thoảng bật đèn pha */
   n.ang += dt * 0.25 * n.dir; if (Math.random() < dt * 0.08) n.dir = -n.dir;
   if (pl.alive) { const pr = Math.hypot(pl.pos.x, pl.pos.z); if (pr > ARENA_R * 0.5) n.ang += clamp(angDiff(n.ang, Math.atan2(-pl.pos.x, -pl.pos.z)), -2.2 * dt, 2.2 * dt) * clamp((pr / ARENA_R - 0.5) / 0.3, 0, 1); } /* người chơi gần mép: Centurion đứng phía trong, không bị dồn ra mép */
   const tgt = pl.alive ? V3(pl.pos.x + Math.sin(n.ang) * 46, 0, pl.pos.z + Math.cos(n.ang) * 46) : V3(Math.sin(n.ang) * 60, 0, Math.cos(n.ang) * 60);
@@ -4123,9 +4189,10 @@ function nasLaser(n, dt) {
 function b5Pair(a, b, rr, key, dmg, spin) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d >= rr || d < 0.01) return;
   const nx = dx / d, nz = dz / d, ov = rr - d;
+  { const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, my = 1.2 + ((a.y || 0) + (b.y || 0)) * 0.25; for (let i = 0; i < 3; i++) emit(mx, my, mz, rnd(-14, 14), rnd(2, 12), rnd(-14, 14), 0xffc040, 0.5, 14); } /* tia lửa khi cọ nhau */
   const push = (c, sx, imp) => { if (c.dv) { c.dv.x += sx * nx * imp; c.dv.z += sx * nz * imp; c.dev.x += sx * nx * ov * 0.5; c.dev.z += sx * nz * ov * 0.5; c.spin += sx * spin; c.hs = Math.min(c.hs, 0.55); } else { c.kb.x += sx * nx * imp; c.kb.z += sx * nz * imp; c.pos.x += sx * nx * ov * 0.5; c.pos.z += sx * nz * ov * 0.5; c.v *= 0.5; c.hs = Math.min(c.hs, 0.7); } };
   push(a, -1, 26); push(b, 1, 26);
-  if (pairT5[key] <= 0) { pairT5[key] = 0.8; a.stunT = Math.max(a.stunT || 0, 0.75); b.stunT = Math.max(b.stunT || 0, 0.75); a.vy = Math.max(a.vy || 0, a.dv ? 24 : 12); b.vy = Math.max(b.vy || 0, b.dv ? 24 : 12); /* văng lên như người chơi; Centurion thấp hơn */ const p = V3((a.pos.x + b.pos.x) / 2, 1.8, (a.pos.z + b.pos.z) / 2); explode(p, 1.6, 0xffc060); burst(p, 26, 22, 0xffe0a0, 0.5, 2); shake(0.5); S5('boom', 2); if (B5.alive) B5.drain(dmg); }
+  if (pairT5[key] <= 0) { pairT5[key] = 0.8; a.stunT = Math.max(a.stunT || 0, 0.75); b.stunT = Math.max(b.stunT || 0, 0.75); a.vy = Math.max(a.vy || 0, a.dv ? 24 : 12); b.vy = Math.max(b.vy || 0, b.dv ? 24 : 12); /* văng lên như người chơi; Centurion thấp hơn */ const p = V3((a.pos.x + b.pos.x) / 2, 1.8, (a.pos.z + b.pos.z) / 2); explode(p, 1.6, 0xffc060); burst(p, 26, 22, 0xffe0a0, 0.5, 2); burst(p, 50, 34, 0xffd040, 0.8, 10); shake(0.5); S5('boom', 2); if (B5.alive) B5.drain(dmg); }
 }
 function b5Barrier(c, px, pz) {
   if (!barrier.active || barrier.grow < 1 || !barrierBlocksSeg(px, pz, c.pos.x, c.pos.z)) return;
@@ -4207,7 +4274,7 @@ B5.idle = dt => {
 B5.reset = function () {
   const c = B5.parts.core; c.max = 6500; c.hp = c.max; c.alive = true; for (const k of B5.keys) { const p = B5.parts[k]; p.flash = 0; p.markT = 0; p.alive = true; }
   Object.assign(B5, { phase: 1, alive: true, state: 'idle', atk: null, stagger: 0, dying: 0, vuln: 1 });
-  b5MarkerOff(); NX5 = null; R5.round = 0; tr5Build(); pl.shOff = 0; B5.root.visible = true; TR5.group.visible = true;
+  b5MarkerOff(); sk5Clear(); LED5.t = 0; LED5.mesh.visible = false; R5.fw = 0; GL5.v = 0; GL5.el.style.opacity = 0; C5.n.hlOn = false; C5.n.hlT = rnd(5, 9); C5.n.mesh.userData.hl.visible = false; NX5 = null; R5.round = 0; tr5Build(); pl.shOff = 0; B5.root.visible = true; TR5.group.visible = true;
   for (const f of C5.f) { f1Grid(f); f.y = 0; f.vy = 0; f.mesh.rotation.z = 0; f.mesh.visible = true; }
   const n = C5.n; n.y = 0; n.vy = 0; n.mesh.rotation.z = 0; n.pos.set(0, 0, 70); n.yaw = Math.PI; n.v = 0; n.kb.set(0, 0, 0); n.vol = 0; n.vt = 0; n.hs = 1; n.pcd = 0; n.ang = 0; n.mesh.visible = true;
   n.mg.forEach((m, i) => { m.cd = 1.5 + i; m.n = 0; m.g = 0; }); Object.assign(n.las, { st: 'off', t: 0, seeT: 0, noT: 0, aimT: 0, gT: 0, tick: 0, yaw: 0, pit: 0 }); n.mesh.userData.tur.visible = false; lasBeam.visible = false;
@@ -4221,6 +4288,7 @@ B5.onDie = () => {
   for (const c of C5.f) c.mesh.visible = false; C5.n.mesh.visible = false; shake(2); S5('boom', 8);
 };
 function updateBoss5(dt) {
+  glare5(dt); eng5Tick(dt); fw5(dt); if (LED5.t > 0) { LED5.t -= dt; LED5.tx.offset.x -= dt * 0.4; if (LED5.t <= 0) LED5.mesh.visible = false; }
   refreshPP5();
   for (const k of B5.keys) { const p = B5.parts[k]; p.flash = Math.max(0, p.flash - dt); }
   if (!B5.alive) {
@@ -4235,14 +4303,15 @@ function updateBoss5(dt) {
     if (n !== R5.lastN && n >= 1) { R5.lastN = n; say(String(n), '', 0.9, true); S5('warn'); }
     if (R5.cd <= 0) { R5.st = 'race'; b5PickEnd(); for (const c of C5.f) { c.st = 'run'; } tr5Lights(3, true); say('GO!', '', 1.0, true); S5('boost'); }
   } else if (R5.st === 'race') {
+    if (!MK5 && C5.f.some(c => c.st === 'run' && c.s >= R5.endS - TR5.len)) { b5Marker(); led5('LAST LAP', 6, '#ffd24a'); S5('warn'); } /* chỉ báo trước ở vòng cuối */
     if (!NX5 && C5.f.some(c => c.st === 'wait')) { R5.round++; tr5Stage(b5From()); }
-    if (C5.f.every(c => c.st === 'wait')) { R5.st = 'swap'; R5.wait = 0.8; say('VỀ ĐÍCH', 'Đường đua mới ngay tại đây', 1.2, true); }
+    if (C5.f.every(c => c.st === 'wait')) { R5.st = 'swap'; R5.wait = 0.8; R5.fw = 5; S5('clap'); say('VỀ ĐÍCH', 'Đường đua mới ngay tại đây', 1.2, true); }
   } else if (R5.st === 'swap') {
-    R5.wait -= dt; if (R5.wait <= 0) { b5MarkerOff(); if (NX5) tr5Swap(); else { R5.round++; tr5Build(b5From()); } for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); say('ĐƯỜNG ĐUA MỚI', '', 1.6, true); S5('transform'); }
+    R5.wait -= dt; if (R5.wait <= 0) { b5MarkerOff(); if (NX5) tr5Swap(); else { R5.round++; tr5Build(b5From()); } for (const c of C5.f) { f1Grid(c); f1Pose(c, 0); } R5.st = 'count'; R5.cd = 3; R5.lastN = 4; tr5Lights(0, false); sk5Clear(); led5('NEW ROUND!', 4, '#6dff9a'); say('NEW ROUND!', '', 1.6, true); S5('transform'); }
   }
   if (barrier.push > 0) { /* lá chắn đẩy NASCAR */ const n = C5.n, dx = n.pos.x - barrier.pos.x, dz = n.pos.z - barrier.pos.z, d = Math.hypot(dx, dz); if (d < 30 && d > 0.01) { n.kb.x += dx / d * 40 * dt; n.kb.z += dz / d * 40 * dt; } }
   for (const c of [...C5.f, C5.n]) {
-    c.acd = Math.max(0, (c.acd || 0) - dt);
+    c.acd = Math.max(0, (c.acd || 0) - dt); c.kcd = Math.max(0, (c.kcd || 0) - dt);
     if ((c.vy || 0) !== 0 || (c.y || 0) > 0) { c.vy = (c.vy || 0) - 24 * dt; c.y = (c.y || 0) + c.vy * dt; c.mesh.rotation.z = Math.sin(G.time * 9) * 0.35; if (c.y <= 0) { c.y = 0; c.vy = 0; c.mesh.rotation.z = 0; explode(V3(c.pos.x, 1, c.pos.z), 1.2, 0xffc060); shake(0.3); S5('boom', 1); } c.mesh.position.y = c.y; }
   }
   const prev = C5.f.map(c => c.pos.clone()), pn = C5.n.pos.clone();
@@ -4338,6 +4407,7 @@ function aiHit(dmg, mel) {
   const k = AI.key, pt = k && B.parts[k]; if (!pt || !B.alive || (k !== 'core' && !pt.alive)) return;
   const was = MP.applying, h = G.hitT; MP.applying = true; if (mel) G.mel = true;
   try { bossDamage(k, dmg, B.pp[k].clone()); } finally { MP.applying = was; G.mel = false; G.hitT = h; }
+  if (mel && G.boss === 5 && AI.ch === 'tank') b5Knock(k, B.pp[k].x - gh.pos.x, B.pp[k].z - gh.pos.z, 30, 16);
 }
 /* ranged shots can miss: harder at distance, vs fast and vs small targets; big slow parts stay ~100% */
 const AI_MAXR = { tank: 65, heli: 72, arty: 95 }; /* AI will not shoot beyond this */
