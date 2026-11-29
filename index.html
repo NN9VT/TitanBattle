@@ -192,7 +192,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v6.7</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v1.1</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -1034,7 +1034,6 @@ function updatePlayer(dt) {
   /* transform */
   if (IN.pressed.transform && !SH.on && pl.transCd <= 0 && pl.k === pl.kTarget && !frozen) {
     pl.kTarget = pl.kTarget ? 0 : 1; pl.transCd = pl.char === 'heli' ? 1.1 : 2.2; burst(pCenter(), 24, 10, 0x9aeaff, 0.5, 0); flatRing(pl.pos.x, pl.pos.z, 1, 7, 0x9aeaff, 0.5, 0.8);
-    say(pl.kTarget ? 'DẠNG ROBOT' : 'DẠNG XE TĂNG', '', 1.2, true);
   }
   { const tr = dt / (pl.char === 'heli' ? 0.55 : 1.1); pl.k += clamp(pl.kTarget - pl.k, -tr, tr); }
   const trans = pl.k !== 0 && pl.k !== 1;
@@ -4115,12 +4114,24 @@ function f1Step(c, dt) {
 function b5Lap(c) { C5.n.vol += 2 + (B5.phase >= 2 ? 1 : 0); C5.n.vt = 0; }
 
 /* ---- NASCAR ---- */
+function nasPick(n, dt) { /* chọn mục tiêu: người chơi hoặc AI (gần hơn thì dễ chọn hơn), đánh giá lại mỗi 4–6 giây */
+  n.tgtT = (n.tgtT || 0) - dt; const aiOk = !!(MP.ai && gh.alive), plOk = pl.alive;
+  if (!aiOk) n.tg = 'P'; else if (!plOk) n.tg = 'A';
+  else if (n.tgtT <= 0 || !n.tg) { n.tgtT = rnd(4, 6); const dp = Math.hypot(pl.pos.x - n.pos.x, pl.pos.z - n.pos.z), da = Math.hypot(gh.pos.x - n.pos.x, gh.pos.z - n.pos.z); n.tg = (dp < da ? Math.random() < 0.75 : Math.random() < 0.25) ? 'P' : 'A'; }
+}
+function b5Aim(wp, sp, lead, tg) {
+  if (tg !== 'A') return leadAim(wp, sp, lead);
+  const pc = MP.ghostC, av = gh.vel; let t = pc.distanceTo(wp) / sp, g = pc.clone();
+  for (let i = 0; i < 3; i++) { g.copy(pc).addScaledVector(av, t * lead); t = g.distanceTo(wp) / sp; }
+  return g.sub(wp).normalize();
+}
 function nasStep(n, dt) {
   const pm = PH([1, 1.1, 1.2]); n.hs = Math.min(1, n.hs + dt / 2); n.pcd = Math.max(0, n.pcd - dt); n.stunT = Math.max(0, (n.stunT || 0) - dt);
   n.hlT -= dt; if (n.hlT <= 0) { n.hlOn = !n.hlOn; n.hlT = n.hlOn ? 3.5 : rnd(7, 12); n.mesh.userData.hl.visible = n.hlOn; } /* thỉnh thoảng bật đèn pha */
   n.ang += dt * 0.25 * n.dir; if (Math.random() < dt * 0.08) n.dir = -n.dir;
-  if (pl.alive) { const pr = Math.hypot(pl.pos.x, pl.pos.z); if (pr > ARENA_R * 0.5) n.ang += clamp(angDiff(n.ang, Math.atan2(-pl.pos.x, -pl.pos.z)), -2.2 * dt, 2.2 * dt) * clamp((pr / ARENA_R - 0.5) / 0.3, 0, 1); } /* người chơi gần mép: Centurion đứng phía trong, không bị dồn ra mép */
-  const tgt = pl.alive ? V3(pl.pos.x + Math.sin(n.ang) * 46, 0, pl.pos.z + Math.cos(n.ang) * 46) : V3(Math.sin(n.ang) * 60, 0, Math.cos(n.ang) * 60);
+  nasPick(n, dt); const tp = n.tg === 'A' ? gh.pos : pl.pos, tAlive = n.tg === 'A' ? !!(MP.ai && gh.alive) : pl.alive;
+  if (tAlive) { const pr = Math.hypot(tp.x, tp.z); if (pr > ARENA_R * 0.5) n.ang += clamp(angDiff(n.ang, Math.atan2(-tp.x, -tp.z)), -2.2 * dt, 2.2 * dt) * clamp((pr / ARENA_R - 0.5) / 0.3, 0, 1); } /* người chơi gần mép: Centurion đứng phía trong, không bị dồn ra mép */
+  const tgt = tAlive ? V3(tp.x + Math.sin(n.ang) * 46, 0, tp.z + Math.cos(n.ang) * 46) : V3(Math.sin(n.ang) * 60, 0, Math.cos(n.ang) * 60);
   { const nr = Math.hypot(n.pos.x, n.pos.z), ew = clamp((nr - ARENA_R * 0.68) / (ARENA_R * 0.2), 0, 1); if (ew > 0) { tgt.x *= 1 - ew * 0.85; tgt.z *= 1 - ew * 0.85; } }
   const tr = Math.hypot(tgt.x, tgt.z), lim = ARENA_R * 0.8; if (tr > lim) { tgt.x *= lim / tr; tgt.z *= lim / tr; }
   const des = Math.atan2(tgt.x - n.pos.x, tgt.z - n.pos.z); n.yaw += clamp(angDiff(n.yaw, des), -1.5 * dt, 1.5 * dt);
@@ -4129,15 +4140,15 @@ function nasStep(n, dt) {
   const r = Math.hypot(n.pos.x, n.pos.z); if (r > ARENA_R - 8) { n.pos.x *= (ARENA_R - 8) / r; n.pos.z *= (ARENA_R - 8) / r; }
   n.mesh.position.set(n.pos.x, n.y || 0, n.pos.z); n.mesh.rotation.y = n.yaw;
   /* tên lửa sau mỗi vòng của F1 */
-  if (n.vol > 0) { n.vt -= dt; if (n.vt <= 0) { n.vt = 0.2; n.vol--; const o = V3(n.pos.x, 3.4, n.pos.z); spawnMissile(o, V3(rnd(-9, 9), 12, rnd(-9, 9)), 46 * SPD(), 3.2, 7, 14); S5('rgun'); S5('swish'); } }
+  if (n.vol > 0) { n.vt -= dt; if (n.vt <= 0) { n.vt = 0.2; n.vol--; const o = V3(n.pos.x, 3.4, n.pos.z); spawnMissile(o, V3(rnd(-9, 9), 12, rnd(-9, 9)), 46 * SPD(), 3.2, 7, 14); if (n.tg === 'A' && eproj.length) eproj[eproj.length - 1].remote = true; S5('rgun'); S5('swish'); } }
   /* 2 súng máy hai bên hông */
   const rx = Math.cos(n.yaw), rz = -Math.sin(n.yaw);
   n.mg.forEach((st, i) => {
-    st.cd -= dt; if (st.cd > 0 || !pl.alive || n.stunT > 0) return;
+    st.cd -= dt; if (st.cd > 0 || !tAlive || n.stunT > 0) return;
     const side = i ? 1 : -1, wp = V3(n.pos.x + rx * side * 2.5 + Math.sin(n.yaw) * 2.6, 1.6, n.pos.z + rz * side * 2.5 + Math.cos(n.yaw) * 2.6);
-    if (wp.distanceTo(pCenter()) > 105) return;
+    if (wp.distanceTo(n.tg === 'A' ? MP.ghostC : pCenter()) > 105) return;
     if (st.n <= 0) st.n = 6; st.g -= dt; if (st.g > 0) return; st.g = 0.1 / SPD(); st.n--;
-    const dir = leadAim(wp, 90 * SPD(), DIFFS[G.diff].lead); dir.x += rnd(-0.05, 0.05); dir.y += rnd(-0.04, 0.04); dir.z += rnd(-0.05, 0.05);
+    const dir = b5Aim(wp, 90 * SPD(), DIFFS[G.diff].lead, n.tg); dir.x += rnd(-0.05, 0.05); dir.y += rnd(-0.04, 0.04); dir.z += rnd(-0.05, 0.05);
     spawnBullet(wp, dir.normalize(), 90 * SPD(), 1.9, false, { scale: 0.2, hr: 1.0, sm: 0.8 }); S5('mg'); if (st.n <= 0) st.cd = rnd(0.9, 1.6) / SPD();
   });
   nasLaser(n, dt);
