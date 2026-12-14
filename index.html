@@ -138,6 +138,8 @@ input,textarea{-webkit-user-select:text;user-select:text;touch-action:auto}
 #cping{left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border:3px solid #ffd23d;border-radius:50%;box-shadow:0 0 16px #ffd23d;display:none}
 #cpingl{left:0;top:0;font-size:11px;letter-spacing:.14em;color:#ffd23d;display:none;white-space:nowrap}
 #mate .bar>i{background:#6dff9a}
+#mate2{left:calc(max(14px,env(safe-area-inset-left,0px)) + min(190px,calc(var(--vw,1vw)*28)) + 10px);top:calc(max(10px,env(safe-area-inset-top,0px)) + 80px);width:min(190px,calc(var(--vw,1vw)*28))}
+#mate2 .bar>i{background:#6dc0ff}
 button.cta:disabled{opacity:.5;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){#warn.on{animation:none}}
 #player .row:first-child{pointer-events:auto;padding:4px 0}
@@ -159,6 +161,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
   <div class="bar" id="coreBar"><i></i></div>
   <div id="parts"></div>
 </div>
+<div class="hud" id="mate2" hidden><div class="lab"><span id="mate2N">ĐỒNG ĐỘI</span><span id="mate2V"></span></div><div class="bar" id="mate2Hp"><i></i></div></div>
 <div class="hud" id="mate" hidden><div class="lab"><span id="mateN">ĐỒNG ĐỘI</span><span id="mateV"></span></div><div class="bar" id="mateHp"><i></i></div></div>
 <div class="hud" id="cmsg" hidden></div><div class="hud" id="cping"></div><div class="hud" id="cpingl"></div>
 <div class="comm" id="comWheel" hidden></div><button class="comm" id="comBtn" hidden>LỆNH · V</button>
@@ -192,7 +195,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v1.1</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v3.4</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -202,6 +205,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
       <button class="opt" data-b="3" aria-pressed="false" id="boss3Btn"><b>Boss 3: Incendium</b><span id="b3sub">Hạ Boss 2 để mở khóa</span></button>
       <button class="opt" data-b="4" aria-pressed="false" id="boss4Btn"><b>Boss 4: Valkyrie &amp; Juggernaut</b><span id="b4sub">Hạ Boss 3 để mở khóa</span></button>
       <button class="opt" data-b="5" aria-pressed="false" id="boss5Btn"><b>Boss 5: Grand Prix</b><span id="b5sub">Hạ Boss 4 để mở khóa</span></button>
+      <button class="opt" data-b="6" aria-pressed="false" id="boss6Btn"><b>Stage 6: Warzone</b><span id="b6sub">Hạ Boss 5 để mở khóa</span></button>
     </div>
     <div class="plab">Mechs</div>
     <div class="pick" id="charPick">
@@ -233,6 +237,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
       <div><kbd>V</kbd> mở bảng lệnh đồng đội (2 người), hoặc bấm <kbd>1</kbd>–<kbd>5</kbd></div>
     </div>
     <div class="sub" style="margin-top:-6px;text-transform:none;letter-spacing:.04em">Điện thoại: game tự xoay ngang, nút ⟳ góc phải để xoay tay. Phá tay và đầu boss để lộ lõi. Tia laser đỏ xuyên khiên, hãy né.</div>
+    <div style="margin:0 0 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="opt" id="olBtn" aria-pressed="true" style="flex:none"><b>Viền đen</b><span id="olSub">Bật</span></button><button class="opt" id="toonBtn" aria-pressed="true" style="flex:none"><b>Đổ bóng hoạt hình</b><span id="toonSub">Bật</span></button></div>
     <details id="codeBox" style="margin:0 0 14px;color:var(--dim);font-size:13px"><summary style="cursor:pointer">Nhập mã mở khóa</summary>
       <div style="margin-top:8px"><input class="mpin" id="codeIn" style="width:200px;font-size:16px;letter-spacing:.1em;text-transform:none" placeholder="Mã" autocomplete="off" autocapitalize="off"> <button class="cta" id="codeBtn" style="padding:10px 18px;font-size:13px">Mở khóa</button> <span id="codeMsg"></span></div>
     </details>
@@ -310,8 +315,8 @@ function skyTex(st) {
   g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
   return new THREE.CanvasTexture(c);
 }
-const SKIES = [null, skyTex(['#0b1230', '#5a3a5e', '#d98652', '#f0b070']), skyTex(['#14100a', '#4f3e22', '#a98438', '#cdb078']), skyTex(['#1a0508', '#5e1a22', '#d1432b', '#ff7a4a']), skyTex(['#8fa6c4', '#c9d6e8', '#eef2f8', '#ffffff']), skyTex(['#000000', '#000000', '#050506', '#0a0a0c'])];
-const FOGS = [0, 0x7a5662, 0x6e5a36, 0x6a2420, 0xdde4ee, 0x000000];
+const SKIES = [null, skyTex(['#0b1230', '#5a3a5e', '#d98652', '#f0b070']), skyTex(['#14100a', '#4f3e22', '#a98438', '#cdb078']), skyTex(['#1a0508', '#5e1a22', '#d1432b', '#ff7a4a']), skyTex(['#8fa6c4', '#c9d6e8', '#eef2f8', '#ffffff']), skyTex(['#000000', '#000000', '#050506', '#0a0a0c']), skyTex(['#9fd0f5', '#b8dcf8', '#cfe8fa', '#e2f1fc'])];
+const FOGS = [0, 0x7a5662, 0x6e5a36, 0x6a2420, 0xdde4ee, 0x000000, 0xcfe8fa];
 scene.background = SKIES[1]; scene.fog = new THREE.Fog(FOGS[1], 90, 260);
 
 scene.add(new THREE.HemisphereLight(0xffd9b0, 0x2a2f45, 0.85));
@@ -354,8 +359,8 @@ function buildArena(R, nP, n) {
   }
   scene.add(grp); return grp;
 }
-arenas[1] = buildArena(62, 0, 1); arenas[2] = buildArena(110, 0, 2); arenas[2].visible = false; arenas[3] = buildArena(135, 34, 3); arenas[3].visible = false; arenas[4] = buildArena(160, 0, 4); arenas[4].visible = false; arenas[5] = buildArena(200, 0, 5); arenas[5].visible = false; arenas[5] = buildArena(200, 0, 5); arenas[5].visible = false;
-function setArena(n) { arenas[1].visible = n === 1; arenas[2].visible = n === 2; arenas[3].visible = n === 3; arenas[4].visible = n === 4; arenas[5].visible = n === 5; ARENA_R = n === 1 ? 62 : n === 2 ? 110 : n === 3 ? 135 : n === 4 ? 160 : 200; scene.background = SKIES[n]; scene.fog.color.setHex(FOGS[n]); applyBright(n === 4); scene.fog.near = n === 5 ? 190 : 90; scene.fog.far = n === 5 ? 430 : 260; }
+arenas[1] = buildArena(62, 0, 1); arenas[2] = buildArena(110, 0, 2); arenas[2].visible = false; arenas[3] = buildArena(135, 34, 3); arenas[3].visible = false; arenas[4] = buildArena(160, 0, 4); arenas[4].visible = false; arenas[5] = buildArena(200, 0, 5); arenas[5].visible = false;
+function setArena(n) { arenas[1].visible = n === 1; arenas[2].visible = n === 2; arenas[3].visible = n === 3; arenas[4].visible = n === 4; arenas[5].visible = n === 5; if (arenas[6]) arenas[6].visible = n === 6; ARENA_R = n === 1 ? 62 : n === 2 ? 110 : n === 3 ? 135 : n === 4 ? 160 : n === 6 ? 400 : 200; scene.background = SKIES[n]; scene.fog.color.setHex(FOGS[n]); applyBright(n === 4); scene.fog.near = n === 5 ? 190 : n === 6 ? 260 : 90; scene.fog.far = n === 5 ? 430 : n === 6 ? 700 : 260; camera.far = n === 6 ? 760 : 400; camera.updateProjectionMatrix(); }
 scene.add(sun.target);
 
 let ROT = false, VW = window.innerWidth, VH = window.innerHeight, manualRot = null;
@@ -367,6 +372,7 @@ function resize() {
   de.style.setProperty('--vw', VW / 100 + 'px'); de.style.setProperty('--gw', VW + 'px'); de.style.setProperty('--gh', VH + 'px'); de.style.setProperty('--rw', rw + 'px');
   renderer.setSize(VW, VH, false); camera.aspect = VW / VH;
   camera.fov = VW / VH < 1 ? 78 : 62; camera.updateProjectionMatrix();
+  window.OLK = 2 * Math.tan(camera.fov * Math.PI / 360) / VH * 0.8; /* viền đen dày ~0,8px */
 }
 const gp = (cx, cy) => ROT ? { x: cy, y: window.innerWidth - cx } : { x: cx, y: cy };
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200)); resize();
@@ -849,6 +855,7 @@ function hurtVenom(amount, o, slow, para) {
 function killPlayer() {
   pl.hp = 0; pl.alive = false; pl.root.visible = false; shieldMesh.visible = false;
   const c = pCenter(); explode(c, 2.2, 0xffb050); burst(c, 60, 24, 0xffffff, 1, 6);
+  if (G.boss === 6) { warPlayerDown(); return; }
   setTimeout(function chk() { if (SP.on && G.state === 'playing') { setTimeout(chk, 200); return; } if (!MP.on) endGame(false); }, 1800); if (MP.on) mpOnDeath();
 }
 
@@ -905,7 +912,7 @@ function olInit() {
   OL.bm = new THREE.MeshBasicMaterial({ color: 0x000000 }); OL.wm = new THREE.MeshBasicMaterial({ color: 0xffffff });
   OL.mat = new THREE.ShaderMaterial({ uniforms: { tM: { value: OL.rt.texture }, px: { value: new THREE.Vector2(1 / 256, 1 / 256) } }, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: 'varying vec2 v;uniform sampler2D tM;uniform vec2 px;void main(){float c=texture2D(tM,v).r;float m=0.;for(int i=-1;i<=1;i++){for(int j=-1;j<=1;j++){m=max(m,texture2D(tM,v+vec2(float(i),float(j))*px).r);}}gl_FragColor=vec4(0.,0.,0.,(1.-c)*m*0.95);}' });
+    fragmentShader: 'varying vec2 v;uniform sampler2D tM;uniform vec2 px;void main(){float c=texture2D(tM,v).r;float m=0.;for(int i=-1;i<=1;i++){for(int j=-1;j<=1;j++){m=max(m,texture2D(tM,v+vec2(float(i),float(j))*px*1.6).r);}}gl_FragColor=vec4(0.74,0.4,1.,(1.-c)*m);}' });
   OL.sc = new THREE.Scene(); OL.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); OL.sc.add(new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2), OL.mat));
 }
 function olRender(dt) {
@@ -956,7 +963,7 @@ function spearTick(dt) {
       const pt = B.parts[k]; if (!pt || (B.noCore && k === 'core') || (!pt.alive && k !== 'core' && !B.regen)) continue;
       if (SP.pos.distanceTo(B.pp[k]) < pt.r + 10) { bossDamage(k, 800, B.pp[k]); burst(B.pp[k], 20, 20, 0xffd24a, 0.5, 2); }
     }
-    explode(SP.pos, 7, 0xffd24a); burst(SP.pos, 90, 44, 0xffe9a0, 1.0, 2); flatRing(px, pz, 2, 34, 0xffd24a, 0.9, 3); sfx('spearHit'); shake(2.0); GA.flash = 1; spearEnd();
+    if (G.boss === 6) creepSplash(SP.pos, 14, 800); explode(SP.pos, 7, 0xffd24a); burst(SP.pos, 90, 44, 0xffe9a0, 1.0, 2); flatRing(px, pz, 2, 34, 0xffd24a, 0.9, 3); sfx('spearHit'); shake(2.0); GA.flash = 1; spearEnd();
   }
 }
 const gaussFocus = () => artySilver() && (GA.hold > 0 || GA.t > 0);
@@ -1015,10 +1022,14 @@ function updateGaussFx(dt) {
   if (_d.z < 1) { const x = (_d.x * 0.5 + 0.5) * VW, y = (-_d.y * 0.5 + 0.5) * VH; el.style.background = 'radial-gradient(circle at ' + x.toFixed(0) + 'px ' + y.toFixed(0) + 'px, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36px, rgba(0,0,0,.94) 150px)'; }
   else el.style.background = 'rgba(0,0,0,.94)';
 }
-const tankUlt = () => pl.char === 'tank' && pl.alive && pl.hp > 0 && pl.hp <= pl.maxHp * 0.15;
+const tankUlt = () => pl.char === 'tank' && pl.alive && pl.hp > 0 && pl.hp <= pl.maxHp * 0.25 && !(G.boss === 6 && WR.ult.run);
 const ultCol = () => G.boss === 3 ? 0x4aa8ff : 0xff3030;
 function ultDashHit() {
   if (!B || !B.alive) return; const c = pCenter();
+  if (G.boss === 6) for (const o of CR.list) { /* lướt trúng creep, General, Trụ, tháp địch */
+    if (o.team !== 1 || o.dead || pl.ultHit['c' + o.id]) continue; const q = o.big ? o : CT[o.type];
+    if (Math.hypot(o.x - c.x, o.z - c.z) < q.r + 3.5 && c.y < o.y + q.h + 3 && c.y > o.y - 4) { pl.ultHit['c' + o.id] = true; creepDmg(o, 50 * wzFall(o.x, o.z)); burst(V3(o.x, o.y + q.h * 0.5, o.z), 14, 14, ultCol(), 0.4, 2); shake(0.2); }
+  }
   for (const k of B.keys) {
     const pt = B.parts[k]; if (!pt || (B.noCore && k === 'core') || (!pt.alive && k !== 'core' && !B.regen) || pl.ultHit[k]) continue;
     if (c.distanceTo(B.pp[k]) < pt.r + 4) { pl.ultHit[k] = true; bossDamage(k, 50, B.pp[k]); burst(B.pp[k], 14, 14, ultCol(), 0.4, 2); }
@@ -1067,7 +1078,7 @@ function updatePlayer(dt) {
   if (IN.pressed.space && !robot && !heliMode && !trans && pl.en >= (tankUlt() ? 20 : 35) && pl.dashT <= 0 && pl.dashCd <= 0 && !frozen) {
     const ult = tankUlt();
     pl.en -= ult ? 20 : 35; pl.dashT = ult ? 0.2 : 0.3; pl.dashCd = 0.4; pl.burst = false;
-    if (ult) { sfx('zap'); pl.invuln = Math.max(pl.invuln, 0.15); pl.ultDash = true; pl.ultHit = {}; burst(pCenter(), 16, 16, ultCol(), 0.35, 0); } /* Xe tăng ≤15% máu: lướt 25 NL, bất tử 0.15s đầu, gây 50 sát thương */
+    if (ult) { sfx('zap'); pl.invuln = Math.max(pl.invuln, 0.15); pl.ultDash = true; pl.ultHit = {}; burst(pCenter(), 16, 16, ultCol(), 0.35, 0); } /* Xe tăng ≤25% máu: lướt 25 NL, bất tử 0.15s đầu, gây 50 sát thương */
     if (has) pl.dashDir.set(dx, 0, dz); else pl.dashDir.set(Math.sin(pl.yaw), 0, Math.cos(pl.yaw));
     burst(pCenter(), 20, 12, 0x7af0ff, 0.4, 0); shake(0.2);
   }
@@ -1127,8 +1138,9 @@ function updatePlayer(dt) {
   if (!pl.boosting && !(pl.dashT > 0) && !pl.charging) pl.en = Math.min(100, pl.en + (robot ? (pl.grounded ? 20 : 7) : pl.char === 'heli' ? 22 : 17) * (pl.char === 'arty' ? 0.7 : pl.char === 'tank' ? 0.9 : 1) * dt);
   /* arena bounds + boss body */
   const r = Math.hypot(pl.pos.x, pl.pos.z);
-  if (r > ARENA_R - 2) { pl.pos.x *= (ARENA_R - 2) / r; pl.pos.z *= (ARENA_R - 2) / r; }
+  if (G.boss === 6) wzClamp(pl.pos, 2); else if (r > ARENA_R - 2) { pl.pos.x *= (ARENA_R - 2) / r; pl.pos.z *= (ARENA_R - 2) / r; }
   { const bx = pl.pos.x - B.pos.x, bz = pl.pos.z - B.pos.z, br = Math.hypot(bx, bz), lim = B.colR + 2.4; if (B.alive && br < lim && pl.pos.y < B.colH) { const k = lim / Math.max(br, 0.01); pl.pos.x = B.pos.x + bx * k; pl.pos.z = B.pos.z + bz * k; } }
+  if (G.boss === 6) wzPush(pl.pos, pl.pos.y, 1.8, true);
   collideRocks(pl.pos);
   /* weapons */
   if (GA.t > 0) { GA.t -= dt; if (GA.t <= 0) { GA.t = 0; fireGauss(); } }
@@ -1223,6 +1235,7 @@ function doMelee() {
     if (dist < SB().reach && to.dot(fwd) > 0.2) { G.mel = true; bossDamage(key, SB().dmg, wp.clone().lerp(c, 0.3)); G.mel = false; burst(wp, 30, 20, 0x9aeaff, 0.6, 2); shake(0.5); }
   }
   for (const k of rocks) if (k.alive && rockDist(k, c.x, c.z) < SB().reach && V3(k.x - c.x, 0, k.z - c.z).normalize().dot(fwd) > 0.2) { rockDamage(k, SB().dmg, true); burst(V3(k.x, 2, k.z), 14, 12, 0x9aeaff, 0.4, 2); shake(0.3); }
+  if (G.boss === 6) creepMelee(c, fwd, SB().reach, SB().dmg);
   for (const e of eproj.slice()) if (e.pos.distanceTo(c) < 11) missileOrBulletCut(e);
 }
 /* ===== Boss: model, parts, damage ===== */
@@ -1321,7 +1334,7 @@ function bossDamage(key, dmg, pos) {
   if (B.noCore && key === 'core') return;
   burst(pos, key === 'body' ? 5 : 12, 10, key === 'body' ? 0xaaaaaa : 0xffb060, 0.35, 4);
   if (key === 'body' || !B.alive || G.intro > 0) return;
-  if (B.pool && key !== 'core') { B.pool(key, dmg, pos); return; }
+  if (B.pool && (key !== 'core' || B.poolCore)) { B.pool(key, dmg, pos); return; }
   const pt = B.parts[key];
   if (key !== 'core' && !pt.alive && !B.regen) return;
   G.hitT = 0.12; pt.flash = 0.12; dmg *= (B.vuln || 1); if (pt.markT > 0) dmg *= 1.08; if (WK.on || AIU.wk > 0) dmg *= 1.25; /* Pháo đánh dấu: +8% */
@@ -1792,14 +1805,16 @@ function updateRocks(dt) {
 }
 /* damage from the player's weapons (net=true: synced to the partner) */
 function rockHit(p, dmg, net) {
+  if (net && dmg > 0 && G.boss === 6 && creepHit(p, dmg)) return true;
   for (const k of rocks) {
     if (!k.alive || p.y > k.h) continue;
     if (inRock(k, p, 0)) { if (dmg) rockDamage(k, dmg, net); return true; }
   }
   return false;
 }
-function rockSplash(p, rad, dmg, net) { for (const k of rocks) if (k.alive && rockDist(k, p.x, p.z) < rad) rockDamage(k, dmg, net); }
+function rockSplash(p, rad, dmg, net) { if (net && G.boss === 6) creepSplash(p, rad, dmg); for (const k of rocks) if (k.alive && rockDist(k, p.x, p.z) < rad) rockDamage(k, dmg, net); }
 function rockSeg(a0, a1, dmg, hit) {
+  if (G.boss === 6) creepSeg(a0, a1, dmg, hit);
   for (let i = 0; i < rocks.length; i++) {
     const k = rocks[i]; if (!k.alive || hit[i]) continue;
     for (let t = 0; t <= 1; t += 0.25) { const q = a0.clone().lerp(a1, t); if (q.y < k.h + 1 && rockDist(k, q.x, q.z) < 2) { hit[i] = 1; rockDamage(k, dmg, true); burst(q, 14, 12, 0x9aeaff, 0.4, 2); break; } }
@@ -2787,7 +2802,7 @@ function mpLeave() {
   } catch (_) { }
   mpCleanup(); mpFixBoss(); mpUpdateUI(); setBoss(G.boss); syncPick();
 }
-function mpFixBoss() { if ((G.boss === 2 && !unlocked2) || (G.boss === 3 && !unlocked3) || (G.boss === 4 && !unlocked4) || G.boss === 5) G.boss = 1; }
+function mpFixBoss() { if ((G.boss === 2 && !unlocked2) || (G.boss === 3 && !unlocked3) || (G.boss === 4 && !unlocked4) || G.boss === 5 || G.boss === 6) G.boss = 1; }
 function mpPushPicks() { if (!MP.lref) return; const u = {}; if (MP.host) { u.hc = G.char; u.boss = G.boss; u.diff = G.diff; } else u.gc = G.char; MP.lref.update(u).catch(e => mpMsg(mpErr(e), true)); }
 function mpUpdateUI() {
   $('mpBar').hidden = !MP.room; $('mpBtn').hidden = MP.room; $('codeBox').hidden = !!MP.room; /* mã mở khóa chỉ nhập ở menu chính */
@@ -2972,22 +2987,23 @@ function mpBossUpdate(dt) {
 
 /* ---- partner model ---- */
 const ghostG = new THREE.Group(); ghostG.visible = false; scene.add(ghostG);
-const GV = {};
 function mkp(mat, parent, sx, sy, sz, x, y, z) { const m = bx(mat, parent); m.scale.set(sx, sy, sz); m.position.set(x, y, z); return m; }
 function grp(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.order = 'YXZ'; parent.add(g); return g; }
-GV.tank = grp(ghostG, 0, 0, 0);
+function makeGhostModel(root) {
+const GV = {};
+GV.tank = grp(root, 0, 0, 0);
 mkp(M.mint, GV.tank, 1, .9, 4.2, -1.5, .45, 0); mkp(M.mint, GV.tank, 1, .9, 4.2, 1.5, .45, 0); mkp(M.white, GV.tank, 2.4, .8, 3.8, 0, 1.15, 0);
 GV.tankT = grp(GV.tank, 0, 1.75, 0); mkp(M.mint, GV.tankT, 1.7, .7, 2, 0, .2, 0); mkp(M.dark, GV.tankT, .32, .32, 3, 0, .2, 2.2);
-GV.heli = grp(ghostG, 0, 0, 0);
+GV.heli = grp(root, 0, 0, 0);
 mkp(M.white, GV.heli, 1.9, 1.6, 3.8, 0, 1.9, 0); mkp(M.white, GV.heli, .45, .5, 3.6, 0, 2.2, -3); mkp(M.white, GV.heli, .12, 1.1, .8, 0, 2.9, -4.6);
 mkp(M.dark, GV.heli, .14, .14, 3.4, -1.1, .3, .2); mkp(M.dark, GV.heli, .14, .14, 3.4, 1.1, .3, .2); mkp(M.dark, GV.heli, .1, 1.4, .1, -1, 1, .2); mkp(M.dark, GV.heli, .1, 1.4, .1, 1, 1, .2);
 GV.heliR = grp(GV.heli, 0, 3.4, .2); mkp(M.dark, GV.heliR, .25, .5, .25, 0, 0, 0); mkp(M.dark, GV.heliR, 8, .06, .45, 0, .3, 0); mkp(M.dark, GV.heliR, .45, .06, 8, 0, .3, 0);
 GV.heliG = grp(GV.heli, 0, 1.2, 1.2); mkp(M.dark, GV.heliG, .22, .22, 2, 0, 0, 1);
-GV.arty = grp(ghostG, 0, 0, 0);
+GV.arty = grp(root, 0, 0, 0);
 mkp(ART.olive, GV.arty, 2.6, .9, 5.2, 0, 1.2, 0); mkp(ART.brown, GV.arty, .9, .5, 5.4, -1.55, .55, -.1); mkp(ART.brown, GV.arty, .9, .5, 5.4, 1.55, .55, -.1);
 for (const s of [-1, 1]) for (const z of [-1.9, 0, 1.9]) mkp(M.dark, GV.arty, .55, 1.3, 1.3, s * 1.85, .68, z);
 GV.artyT = grp(GV.arty, 0, 2.0, -.3); mkp(ART.olive, GV.artyT, 1.9, 1, 1.3, 0, .3, 0); mkp(M.dark, GV.artyT, .42, .42, 4.4, -.5, .3, 2.4); mkp(M.dark, GV.artyT, .42, .42, 4.4, .5, .3, 2.4);
-GV.robot = grp(ghostG, 0, 0, 0);
+GV.robot = grp(root, 0, 0, 0);
 GV.legs = [mkp(M.blue, GV.robot, .95, 2.3, 1.2, -.75, 1.15, 0), mkp(M.blue, GV.robot, .95, 2.3, 1.2, .75, 1.15, 0)];
 GV.torsoW = mkp(M.white, GV.robot, 1.9, 1.5, 1.2, 0, 2.95, 0); GV.torsoA = mkp(ART.olive, GV.robot, 2.3, 1.7, 1.5, 0, 2.95, 0);
 mkp(M.white, GV.robot, .75, 1.9, .85, -1.55, 3.3, 0); mkp(M.white, GV.robot, .75, 1.9, .85, 1.55, 3.3, 0);
@@ -2996,6 +3012,9 @@ GV.robG = grp(GV.robot, 1.75, 3.4, .5); mkp(M.dark, GV.robG, .4, .4, 2.5, 0, 0, 
 GV.robShield = mkp(ART.olive, GV.robot, .5, 3.4, 2.5, -2.1, 3.1, .6);
 GV.saber = mkp(M.glow, GV.robot, .3, .3, 7, 1.8, 3.3, 4.2); GV.saber.visible = false;
 GV.saberO = mkp(SABER_OL, GV.robot, .8, .8, 7.5, 1.8, 3.3, 4.2); GV.saberO.visible = false;
+return GV;
+}
+const GV = makeGhostModel(ghostG);
 const ghostShield = new THREE.Mesh(new THREE.SphereGeometry(3.6, 16, 12), shieldMat); ghostShield.visible = false; scene.add(ghostShield);
 const ghostBar = barrierMesh.clone(true); ghostBar.visible = false; scene.add(ghostBar);
 const mpTr = [], trGeo = new THREE.SphereGeometry(0.5, 6, 5);
@@ -3034,10 +3053,11 @@ function mpUpdateGhost(dt) {
 function mpHud(dt) {
   MP.hudT -= dt; if (MP.hudT > 0) return; MP.hudT = 0.15;
   const nm = CNAME[gh.ch] || '';
-  $('mateN').textContent = MP.ai ? 'AI · ' + AIM[AI.mode] : 'ĐỒNG ĐỘI · ' + nm;
+  $('mateN').textContent = MP.ai ? (G.boss === 6 ? CNAME[gh.ch] + ' · ' : 'AI · ') + AIM[AI.mode] : 'ĐỒNG ĐỘI · ' + nm;
   let v = gh.left ? 'ĐÃ THOÁT' : gh.alive ? gh.hp + '%' : 'GỤC';
   if (!pl.alive && gh.alive) v = MP.revUsed[MP.me] < 1 ? 'Bạn đã gục, chờ hồi sinh' : 'Bạn đã gục'; else if (MP.revT > 0) v = 'HỒI SINH ' + MP.revT.toFixed(1) + '/' + (pl.char === 'arty' ? 2 : 3) + 's'; else if (!gh.alive && !gh.left && MP.revUsed[MP.other] >= 1) v = 'GỤC (đã dùng hồi sinh)';
-  $('mateV').textContent = v; $('mateHp').firstElementChild.style.transform = 'scaleX(' + clamp((gh.alive && !gh.left ? gh.hp : 0) / 100, 0, 1) + ')';
+  if (G.boss === 6) v = gh.alive ? gh.hp + '%' : 'HỒI SINH ' + Math.ceil(WR.aiT) + 's';
+  $('mateHp').style.display = MP.ai && G.boss === 6 ? 'none' : ''; $('mate2Hp').style.display = 'none'; $('mateV').textContent = v; $('mateHp').firstElementChild.style.transform = 'scaleX(' + clamp((gh.alive && !gh.left ? gh.hp : 0) / 100, 0, 1) + ')';
 }
 function mpOnDeath() { MP.deadAt = G.time; mpSendState(); say('BẠN ĐÃ GỤC', MP.revUsed[MP.me] < 1 && gh.alive && !gh.left ? 'Đồng đội có thể hồi sinh bạn (đứng gần 3 giây)' : '', 3); }
 function mpTick(dt) {
@@ -3054,7 +3074,7 @@ function mpTick(dt) {
       if (MP.revT >= (pl.char === 'arty' ? 2 : 3)) { MP.revUsed[MP.other]++; mpSend({ t: 'rv', to: MP.other }); gh.alive = true; gh.hp = 50; MP.revT = 0; say('HỒI SINH THÀNH CÔNG', '', 1.4); }
     } else MP.revT = 0;
   } else MP.revT = 0;
-  if (!pl.alive && (!gh.alive || gh.left) && G.time - MP.deadAt > 1.8 && G.state === 'playing') endGame(false);
+  if (G.boss !== 6 && !pl.alive && (!gh.alive || gh.left) && G.time - MP.deadAt > 1.8 && G.state === 'playing') endGame(false);
   mpHud(dt); comTick(dt);
 }
 /* ---- ui wiring ---- */
@@ -3236,7 +3256,7 @@ function bossDeath() { bossVoice(G.boss, 'die'); sfx('boom', 6); setTimeout(() =
 function bossEntrance() { bossVoice(G.boss, true); }
 /* ---- ambient bed per boss ---- */
 function bedStart(n) {
-  bedStop(); if (!SND.ctx) return; const c = SND.ctx, g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 2.5); g.connect(SND.master); const nodes = [];
+  bedStop(); if (n === 5 || n === 6) return; if (!SND.ctx) return; const c = SND.ctx, g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 2.5); g.connect(SND.master); const nodes = [];
   const add = (f, type, vol, lp) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; const gg = c.createGain(); gg.gain.value = vol; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); fl.connect(gg); gg.connect(g); o.start(); nodes.push(o); return o; };
   const lfo = (hz, depth, target) => { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = hz; lg.gain.value = depth; l.connect(lg); lg.connect(target); l.start(); nodes.push(l); };
   if (n === 1) { add(98, 'triangle', 0.035, 260); add(147, 'sine', 0.03, 260); add(196, 'sine', 0.014, 260); lfo(0.1, 0.25, g.gain); }
@@ -4339,6 +4359,622 @@ function updateBoss5(dt) {
 }
 B5.update = updateBoss5;
 
+/* ===== Stage 6: WARZONE — chiến trường hai phe (bước 1: khung bản đồ + căn cứ + Commander địch tạm) ===== */
+const WZ = { HX: 190, HZ: 680, bz: 658 }; /* nửa rộng, nửa dài, vị trí z của căn cứ */
+function wzClamp(p, m) { const hx = WZ.HX - m, hz = WZ.HZ - m; p.x = clamp(p.x, -hx, hx); p.z = clamp(p.z, -hz, hz); }
+const B6 = {
+  title: 'Warzone', intro: 'Tiến dọc chiến trường tới căn cứ địch và hạ Commander', pos: V3(0, 0, WZ.bz), colR: 0, colH: 0, dieMsg: 'COMMANDER ĐỊCH ĐÃ GỤC',
+  keys: ['core', 'lk'], noLock: k => (k === 'core' && !B6.coreOk) || (k === 'lk' && !B6.lkOk), minor: [], start: { x: 0, z: -(WZ.bz - 20), yaw: 0 }, noBars: true, noPush: true, poolCore: true, phaseMsg: {}, ringHex: 0xff3030,
+  root: new THREE.Group(), yaw: 0, phase: 1, alive: true, state: 'idle', timer: 0, atk: null, last: '', stagger: 0, dying: 0, vuln: 1,
+  parts: { core: { name: 'COMMANDER ĐỊCH', hp: 5000, max: 5000, r: 13, alive: true, flash: 0 }, ai: { name: 'AI', hp: 1, max: 1, r: 2, alive: true, flash: 0 }, lk: { name: 'GENERAL', hp: 1, max: 1, r: 4, alive: false, flash: 0 } },
+  pp: { core: V3(0, 17, WZ.bz), ai: V3(0, 1, 0), lk: V3(0, 8, 0) },
+};
+scene.add(B6.root);
+const M6 = {
+  red: new THREE.MeshStandardMaterial({ color: 0xb02a2a, roughness: 0.5, metalness: 0.4 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.6, metalness: 0.5 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x2d6fd6, roughness: 0.5, metalness: 0.4 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.5, metalness: 0.3 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.8 }),
+  glowB: new THREE.MeshBasicMaterial({ color: 0x4fd8ff }),
+};
+B6.eyeM = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
+function bx6(parent, mat, sx, sy, sz, x, y, z, rz) { const m = b5b(parent, mat, sx, sy, sz, x, y, z); if (rz) m.rotation.z = rz; return m; }
+{ /* Commander địch: robot khổng lồ ngồi trên ngai, quay mặt về căn cứ ta (hướng -z) */
+  const R = B6.root; R.position.set(0, 0, WZ.bz);
+  bx6(R, M6.dark, 34, 3, 34, 0, 1.5, 0); bx6(R, M6.dark, 20, 8, 16, 0, 7, 0);
+  bx6(R, M6.red, 16, 13, 11, 0, 17.5, 0); bx6(R, B6.eyeM, 5, 5, 1, 0, 18, -5.8);
+  bx6(R, M6.dark, 22, 32, 3, 0, 17, 8.5); bx6(R, M6.red, 4, 12, 3, -7, 38, 8.5, 0.2); bx6(R, M6.red, 4, 12, 3, 7, 38, 8.5, -0.2); bx6(R, M6.red, 4, 16, 3, 0, 40, 8.5);
+  for (const s of [-1, 1]) {
+    bx6(R, M6.dark, 7, 7, 9, s * 11.5, 22, 0);
+    for (let j = 0; j < 3; j++) bx6(R, M6.red, 1.4, 8, 1.4, s * (10 + j * 1.8), 29, (j - 1) * 2.6, -s * 0.25);
+    bx6(R, M6.dark, 5, 14, 5, s * 13.5, 12, -2); bx6(R, M6.red, 6.5, 6.5, 6.5, s * 13.5, 4.5, -3);
+    bx6(R, M6.red, 1.2, 7, 1.2, s * 3, 35.5, 0, -s * 0.3);
+  }
+  bx6(R, M6.dark, 7, 6, 7, 0, 28.5, 0); bx6(R, B6.eyeM, 5.4, 1.2, 0.6, 0, 28.8, -3.7);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(19, 0.6, 8, 64), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.55 }));
+  ring.position.y = 17; ring.rotation.x = Math.PI / 2; R.add(ring); B6.ring = ring;
+}
+function buildWarzone() {
+  const grp = new THREE.Group(), W = WZ.HX * 2 + 60, Lg = WZ.HZ * 2 + 120;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 2048; const g = c.getContext('2d');
+  g.fillStyle = '#9a947a'; g.fillRect(0, 0, 512, 2048);
+  for (let i = 0; i < 6000; i++) { const v = 125 + Math.random() * 40 | 0; g.fillStyle = 'rgba(' + v + ',' + (v - 3) + ',' + (v - 24) + ',.4)'; g.fillRect(Math.random() * 512, Math.random() * 2048, rnd(3, 18), rnd(3, 18)); }
+  g.fillStyle = 'rgba(170,150,100,.55)'; g.fillRect(512 * (0.5 - 55 / W), 0, 512 * 110 / W, 2048); g.fillStyle = '#b09f74'; g.fillRect(512 * (0.5 - 36 / W), 0, 512 * 72 / W, 2048);
+  for (let i = 0; i < 3500; i++) { const v = 150 + Math.random() * 40 | 0; g.fillStyle = 'rgba(' + v + ',' + (v - 14) + ',' + (v - 54) + ',.35)'; g.fillRect(512 * (0.5 - 36 / W) + Math.random() * 512 * 72 / W, Math.random() * 2048, rnd(2, 10), rnd(2, 12)); }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, Lg), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.95, metalness: 0.05 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(2600, 3200), new THREE.MeshLambertMaterial({ color: 0x8e8a6c })); out.rotation.x = -Math.PI / 2; out.position.y = -0.1; grp.add(out);
+  for (const s of [-1, 1]) {
+    bx6(grp, M6.wall, 5, 9, WZ.HZ * 2 + 24, s * (WZ.HX + 4), 4.5, 0); bx6(grp, M6.wall, WZ.HX * 2 + 14, 9, 5, 0, 4.5, s * (WZ.HZ + 10));
+    const col = s < 0 ? 0x2d6fd6 : 0xd63a2d;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, depthWrite: false })); pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.15, s * WZ.bz); grp.add(pad);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(29, 30.6, 48), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(0, 0.2, s * WZ.bz); grp.add(rg);
+  }
+  const T = new THREE.Group(); T.position.set(0, 0, -WZ.bz); grp.add(T); /* tháp chỉ huy phe ta */
+  bx6(T, M6.white, 34, 3, 34, 0, 1.5, 0); bx6(T, M6.white, 12, 26, 12, 0, 16, 0); bx6(T, M6.glowB, 12.6, 1.2, 12.6, 0, 24, 0); bx6(T, M6.blue, 18, 6, 18, 0, 31, 0); bx6(T, M6.glowB, 6, 2, 6, 0, 35, 0); bx6(T, M6.white, 1, 14, 1, 0, 42, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx6(T, M6.blue, 4, 12, 4, sx * 13, 9, sz * 13);
+  grp.userData.tower = T; scene.add(grp); return grp;
+}
+arenas[6] = buildWarzone(); arenas[6].visible = false;
+/* ---- Commander địch (tạm thời: chịu sát thương trực tiếp, khiên + Trụ năng lượng làm ở bước sau) ---- */
+B6.aiHit = (dmg, fx, fz) => {
+  if (fx !== undefined) dmg *= wzFallAt(fx, fz, 0, B6.pos.z); /* AI đánh Commander (không giảm theo khoảng cách của người chơi) */
+  const c = B6.parts.core; if (!B6.alive || B6.shieldOn) return; c.flash = 0.12; dmg *= (B6.vuln || 1); if (WK.on || AIU.wk > 0 || AL2.wk > 0) dmg *= 1.25; c.hp -= dmg; if (c.hp <= 0) { c.hp = 0; bossDie(); }
+};
+B6.pool = (key, dmg, pos) => {
+  if (key === 'ai' && B6.aiCmd && B6.alive && !B6.shieldOn && Math.hypot(pos.x, pos.z - B6.pos.z) < 26) { B6.aiHit(dmg, gh.pos.x, gh.pos.z); return; }
+  if (key === 'ai') { let best = null, bd = 36; for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; const d = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2; if (d < bd) { bd = d; best = c; } } if (best) creepDmg(best, dmg); return; }
+  const c = B6.parts.core; if (!B6.alive) return;
+  if (B6.shieldOn) { B6.shieldFlash = 0.25; if (G.time - (B6.hintT || -9) > 6) { B6.hintT = G.time; say('KHIÊN NĂNG LƯỢNG', 'Phá 3 Trụ năng lượng để tắt khiên', 1.8, true); } return; }
+  c.flash = 0.12; G.hitT = 0.12;
+  dmg *= wzFall(0, B6.pos.z) * (B6.vuln || 1); if (WK.on || AIU.wk > 0) dmg *= 1.25; if (c.markT > 0) dmg *= 1.08;
+  c.hp -= dmg; if (c.hp <= 0) { c.hp = 0; bossDie(); }
+};
+B6.refresh = () => { };
+B6.bodyTest = () => false;
+B6.idle = dt => { if (B6.up) { B6.root.visible = false; B6.mech.visible = true; return; } B6.root.visible = true; B6.ring.rotation.z += dt * 0.6; B6.root.scale.set(1, 1, 1); };
+B6.reset = function () {
+  warReset(); WR.pT = 0; WR.aiT = 0; WR.aiDown = false; WR.hudT = 0; WR.ult.t = 0; WR.ult.run = false; WR.ult.tk = false; WR.ai.t = 0; WR.ai.run = false; MP.revUsed = { h: 1, g: 1 }; AL2.ch = CHARS.find(c => c !== G.char && c !== AI.ch) || 'heli'; AL2.alive = false; AL2.rt = 0; a2Spawn(); { const w = $('warHud'); if (w) w.textContent = ''; }
+  const c = B6.parts.core; c.max = 5000; c.hp = c.max; c.alive = true; c.flash = 0; c.markT = 0;
+  Object.assign(B6, { phase: 1, alive: true, state: 'idle', atk: null, stagger: 0, dying: 0, vuln: 1 });
+  B6.up = false; B6.st = 'seat'; B6.pos.z = WZ.bz; B6.pp.core.set(0, 17, WZ.bz); B6.ring.visible = true; if (B6.mech) { B6.mech.visible = false; B6.mech.scale.set(1, 1, 1); B6.mech.position.set(0, 0, WZ.bz); }
+  B6.root.visible = true; B6.root.scale.set(1, 1, 1); B6.eyeM.color.setHex(0xff3a2a);
+};
+B6.hintT = -9;
+B6.onDie = () => { for (let i = 0; i < 4; i++) explode(V3(rnd(-12, 12), rnd(4, 30), B6.pos.z + rnd(-10, 10)), rnd(2, 4), 0xff8a30); shake(2); B6.ring.visible = false; };
+B6.update = dt => {
+  const c = B6.parts.core; c.flash = Math.max(0, c.flash - dt); c.r = B6.shieldOn ? 24 : B6.up ? 17 : 13; B6.shieldFlash = Math.max(0, B6.shieldFlash - dt);
+  if (B6.shieldM) { B6.shieldM.visible = B6.shieldOn && B6.alive; B6.shieldM.material.opacity = 0.14 + B6.shieldFlash * 1.4; B6.shieldM.rotation.y += dt * 0.3; }
+  B6.eyeM.color.setHex(c.flash > 0 ? 0xffffff : 0xff3a2a);
+  B6.ring.rotation.z += dt * 0.6;
+  if (!B6.alive) {
+    B6.dying -= dt; (B6.up ? B6.mech : B6.root).scale.y = 0.12 + 0.88 * clamp(B6.dying / 5, 0, 1);
+    if (Math.random() < dt * 10) explode(V3(rnd(-12, 12), rnd(2, 26), B6.pos.z + rnd(-10, 10)), rnd(1.2, 2.8), Math.random() < 0.3 ? 0xffffff : 0xff8a30);
+    shake(0.3); if (B6.dying <= 0 && G.state === 'playing') { G.state = 'ending'; setTimeout(() => endGame(true), 1300); }
+  }
+};
+
+/* ---- Creep (bước 2): bộ binh / xe tăng nhỏ / drone, hai phe tự sinh theo đợt, vẽ bằng InstancedMesh để nhẹ máy ---- */
+const CT = {
+  inf: { i: 0, hp: 40, spd: 11, rng: 34, sight: 60, dmg: 3, cd: 0.9, r: 1.35, h: 3.0, y: 0, hit: 0.55, sc: 0.7 },
+  tnk: { i: 1, hp: 170, spd: 8, rng: 55, sight: 80, dmg: 11, cd: 1.9, r: 2.5, h: 2.9, y: 0, hit: 0.65, sc: 0.84 },
+  wlf: { i: 3, hp: 80, spd: 22, rng: 4.4, sight: 70, dmg: 5, cd: 0.9, r: 1.2, h: 2.2, y: 0, hit: 0.85, sc: 1 },
+  drn: { i: 2, hp: 36, spd: 15, rng: 32, sight: 60, dmg: 5, cd: 1.1, r: 1.5, h: 1.7, y: 8, hit: 0.5, sc: 0.84 },
+};
+const CR_COL = [{ body: 0x8ccdff, acc: 0x3f78c0, glow: 0xbff4ff, tr: 0x7af0ff }, { body: 0xd01c1c, acc: 0x16181d, glow: 0xff8a1e, tr: 0xff8a1e }];
+const CR = { list: [], id: 0, wave: 0, wt: 2, ac: 0, cap: 50, group: new THREE.Group(), ims: [], mats: [], lim: 44 };
+scene.add(CR.group); CR.group.visible = false;
+function mergeParts(parts) {
+  const pos = [], nor = [], col = [];
+  for (const p of parts) {
+    let bg; if (p[7] === 'cyl') { bg = new THREE.CylinderGeometry(p[0], p[0], p[1], 12).toNonIndexed(); if (p[8] === 'x') bg.rotateX(Math.PI / 2); else if (p[8] === 'z') bg.rotateZ(Math.PI / 2); } else bg = new THREE.BoxGeometry(p[0], p[1], p[2]).toNonIndexed(); bg.translate(p[3], p[4], p[5]); const c = new THREE.Color(p[6]), a = bg.attributes.position.array, n = bg.attributes.normal.array;
+    for (let i = 0; i < a.length; i += 3) { pos.push(a[i], a[i + 1], a[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b); } bg.dispose();
+  }
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g2;
+}
+function creepParts(type, k) {
+  const D = 0x23262e, b = CR_COL[k].body, a = CR_COL[k].acc, g = CR_COL[k].glow, e = k === 1;
+  if (type === 'inf') { const r = [[0.7, 1.6, 0.8, -0.5, 0.8, 0, D], [0.7, 1.6, 0.8, 0.5, 0.8, 0, D], [2, 1.8, 1.3, 0, 2.5, 0, b], [1.3, 1, 1.1, 0, 3.9, 0, a], [1, 0.35, 0.3, 0, 3.95, 0.6, g], [0.45, 0.45, 2.2, 1.2, 2.6, 0.9, D], [0.8, 1.2, 0.8, -1.3, 2.6, 0, a]]; if (e) r.push([0.3, 1, 0.3, -0.5, 4.8, 0, b], [0.3, 1, 0.3, 0.5, 4.8, 0, b], [2.6, 0.5, 1.5, 0, 3.5, 0, a]); return r; }
+  if (type === 'tnk' && !e) { const r = [[2, 1.1, 0, 0, 1.5, 0, b, 'cyl'], [1.15, 0.85, 0, 0, 2.4, -0.2, a, 'cyl'], [0.22, 3.2, 0, 0, 2.5, 2.2, D, 'cyl', 'x'], [0.4, 0.3, 0, 0, 3.0, -0.4, g, 'cyl']]; for (const sx of [-1.8, 1.8]) for (const sz of [-1.3, 0, 1.3]) r.push([0.7, 0.9, 0, sx, 0.7, sz, D, 'cyl', 'z']); return r; }
+  if (type === 'tnk') { const r = [[1, 1, 3.8, -1.7, 0.5, 0, D], [1, 1, 3.8, 1.7, 0.5, 0, D], [3.2, 1.1, 3.8, 0, 1.5, 0, b], [2, 0.9, 2.1, 0, 2.5, -0.2, a], [0.4, 0.4, 3.2, 0, 2.6, 2.4, D], [0.6, 0.3, 0.6, 0, 3.15, -0.4, g]]; if (e) r.push([3.4, 0.7, 0.5, 0, 1.5, 2.1, a], [0.4, 1.2, 0.4, -1.4, 2.4, 0.8, b], [0.4, 1.2, 0.4, 1.4, 2.4, 0.8, b]); return r; }
+  if (type === 'wlf') { const r = [[0.9, 0.9, 2.4, 0, 1.4, 0, b], [0.8, 0.8, 0.9, 0, 1.75, 1.5, a], [0.45, 0.35, 0.6, 0, 1.6, 2.2, D], [0.2, 0.4, 0.2, -0.28, 2.3, 1.45, D], [0.2, 0.4, 0.2, 0.28, 2.3, 1.45, D], [0.55, 0.14, 0.14, 0, 1.9, 1.95, g], [0.28, 0.28, 1.3, 0, 1.7, -1.7, a]]; for (const sx of [-0.4, 0.4]) for (const sz of [-0.8, 0.8]) r.push([0.28, 0.95, 0.28, sx, 0.47, sz, D]); if (e) r.push([0.2, 0.5, 0.2, 0, 2.1, 0.4, g], [0.2, 0.5, 0.2, 0, 2.0, -0.3, g]); return r; }
+  const r = [[2.2, 0.7, 2.2, 0, 0, 0, b], [3.6, 0.15, 0.45, 0, 0.55, 0, D], [0.45, 0.15, 3.6, 0, 0.55, 0, D], [0.8, 0.8, 0.8, 0, -0.7, 0, a], [0.6, 0.25, 0.3, 0, 0.1, 1.15, g]]; if (e) r.push([0.3, 0.9, 0.3, -0.8, 0.6, 0.8, b], [0.3, 0.9, 0.3, 0.8, 0.6, 0.8, b]); return r;
+}
+{
+  const white = new THREE.Color(1, 1, 1);
+  for (let k = 0; k < 2; k++) for (const type of ['inf', 'tnk', 'drn', 'wlf']) {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, color: k ? 0xffd2c8 : 0xffffff, emissive: k ? 0x2a0c08 : 0x1c3550 }); CR.mats.push(mat);
+    const im = new THREE.InstancedMesh(mergeParts(creepParts(type, k)), mat, CR.cap); im.count = 0; im.frustumCulled = false; im.castShadow = !isTouch; im.setColorAt(0, white); CR.group.add(im); CR.ims.push(im);
+  }
+}
+const _cwh = new THREE.Color(1, 1, 1), _cfl = new THREE.Color(2.4, 2.4, 2.4), _cD = new THREE.Object3D();
+/* ---- Bước 3: hồi sinh ở căn cứ, hồi chiêu Ultimate 2 phút, đồng đội AI thứ hai ---- */
+const WR = { pT: 0, aiT: 0, aiDown: false, hudT: 0, ult: { t: 0, run: false, tk: false }, ai: { t: 0, run: false } };
+const fmtT = t => Math.floor(t / 60) + ':' + String(Math.min(59, Math.ceil(t % 60))).padStart(2, '0');
+{ const el = document.createElement('div'); el.id = 'warHud'; el.style.cssText = 'font-size:11px;color:#ffd24a;margin-top:3px;text-shadow:0 1px 2px #000;min-height:13px'; const pe = $('player'); if (pe) pe.appendChild(el); }
+function ultCdStart() { if (!WR.ult.run) { WR.ult.run = true; WR.ult.t = 120; } }
+function warPlayerDown() {
+  WR.pT = 8; if (WR.ult.tk) { ultCdStart(); WR.ult.tk = false; } if (SH.used) ultCdStart();
+  say('BẠN ĐÃ GỤC', 'Hồi sinh ở căn cứ sau 8 giây', 2.4);
+}
+function warRespawnPlayer() {
+  Object.assign(pl, { hp: pl.maxHp, sh: pl.shMax, shState: 'ready', shTimer: 0, shHit: 0, shFlash: 0, en: 100, k: 0, kTarget: 0, transCd: 0, fireCd: 0, dashT: 0, invuln: 2.5, meleeT: 0, meleeCd: 0, vy: 0, boosting: false, boostLock: false, alive: true, stun: 0, hstun: 0, mode: 'tank', heat: 0, ohT: 0, slowT: 0, parT: 0, dashCd: 0, burst: false });
+  pl.pos.set(rnd(-14, 14), 0, -(WZ.bz - 20)); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.kbx = pl.kbz = 0; G.camYaw = 0;
+  burst(V3(pl.pos.x, 2, pl.pos.z), 40, 16, 0x6dff9a, 0.8, 3); flatRing(pl.pos.x, pl.pos.z, 1, 14, 0x6dff9a, 0.8, 2); say('HỒI SINH', '', 1.2, true);
+}
+/* ---- đồng đội AI thứ hai (nhẹ, nghe cùng lệnh với AI thứ nhất) ---- */
+const A2S = { tank: { hp: 340, spd: 17, rng: 55, dmg: 30, cd: 0.9, sp: 0 }, heli: { hp: 280, spd: 21, rng: 60, dmg: 7, cd: 0.2, sp: 0 }, arty: { hp: 410, spd: 10, rng: 90, dmg: 55, cd: 2.2, sp: 9 } };
+const AL2 = { g: new THREE.Group(), V: null, ch: 'heli', alive: false, hp: 1, max: 1, pos: V3(), yaw: 0, cd: 0, rt: 0, calm: 0, lane: 0, y: 0, dcd: 0, scd: 0, ucd: 0, shT: 0, sup: 0, supOn: false, wk: 0, stn: 0, dsh: 0, da: 0, ud: 0, uh: {} };
+scene.add(AL2.g); AL2.g.visible = false; AL2.V = makeGhostModel(AL2.g);
+function a2Spawn() { const S = A2S[AL2.ch]; AL2.max = AL2.hp = S.hp; AL2.alive = true; AL2.pos.set(rnd(-14, 14) + 14, 0, -(WZ.bz - 26)); AL2.yaw = 0; AL2.cd = 1; AL2.calm = 0; AL2.lane = rnd(-60, 60); AL2.y = 0; }
+function a2Hurt(d, o) {
+  if (!AL2.alive) return; if (AL2.shT > 0) d *= 0.15 * ((o && o.shieldMul) || 1); if (AL2.sup > 0) d *= 0.7; if (AL2.hp < AL2.max * 0.4) d *= 0.6; AL2.hp -= d * DIFFS[G.diff].dmg; AL2.calm = 0; burst(V3(AL2.pos.x, AL2.y + 2.4, AL2.pos.z), 4, 8, 0xff8030, 0.3, 0);
+  if (AL2.hp <= 0) { AL2.alive = false; AL2.rt = 8; explode(V3(AL2.pos.x, AL2.y + 2, AL2.pos.z), 1.8, 0xffb050); AL2.g.visible = false; }
+}
+function a2Pose(dt) {
+  const show = MP.ai && AL2.alive && G.boss === 6; AL2.g.visible = show; if (!show) return; const V = AL2.V;
+  AL2.g.position.set(AL2.pos.x, AL2.y, AL2.pos.z); AL2.g.rotation.y = AL2.yaw; V.robot.visible = false; V.tank.visible = AL2.ch === 'tank'; V.heli.visible = AL2.ch === 'heli'; V.arty.visible = AL2.ch === 'arty'; V.heliR.rotation.y += dt * 30;
+}
+function a2Tick(dt) {
+  if (!MP.ai) { AL2.alive = false; return; }
+  if (!AL2.alive) { AL2.rt -= dt; if (AL2.rt <= 0) a2Spawn(); return; }
+  const S = A2S[AL2.ch], mode = AI.mode; AL2.calm += dt; if (AL2.calm > 5) AL2.hp = Math.min(AL2.max, AL2.hp + 8 * dt); AL2.cd -= dt; AL2.dcd -= dt; AL2.scd -= dt; AL2.ucd -= dt; AL2.shT -= dt; AL2.sup -= dt; AL2.wk -= dt; AL2.stn -= dt;
+  if (AL2.supOn && AL2.sup <= 0) { AL2.supOn = false; AL2.stn = 1.5; }
+  const wt2 = warThreat(AL2.pos.x, AL2.pos.z);
+  if (wt2 && !(AL2.dsh > 0)) { if (AL2.dcd <= 0) { AL2.dsh = 0.25; AL2.da = Math.atan2(AL2.pos.x - wt2.x, AL2.pos.z - wt2.z); AL2.dcd = 3.5; burst(V3(AL2.pos.x, AL2.y + 2, AL2.pos.z), 14, 10, 0x7af0ff, 0.3, 0); } else if (AL2.scd <= 0) { AL2.shT = 1.2; AL2.scd = 6; flatRing(AL2.pos.x, AL2.pos.z, 1, 6, 0x7af0ff, 0.5, 1); } }
+  if (AL2.ucd <= 0 && AL2.hp < AL2.max * (AL2.ch === 'tank' ? 0.25 : 0.3)) {
+    AL2.ucd = 120; burst(V3(AL2.pos.x, AL2.y + 3, AL2.pos.z), 30, 16, 0xffd24a, 0.6, 0);
+    if (AL2.ch === 'tank') { AL2.ud = 0.3; AL2.uh = {}; AL2.shT = Math.max(AL2.shT, 0.5); } else if (AL2.ch === 'heli') { AL2.sup = 8; AL2.supOn = true; } else AL2.wk = 8;
+  }
+  if (AL2.dsh > 0) { AL2.dsh -= dt; AL2.pos.x += Math.sin(AL2.da) * 70 * dt; AL2.pos.z += Math.cos(AL2.da) * 70 * dt; }
+  if (AL2.ud > 0) { AL2.ud -= dt; AL2.pos.x += Math.sin(AL2.yaw) * 130 * dt; AL2.pos.z += Math.cos(AL2.yaw) * 130 * dt; for (const c of CR.list) { if (c.team !== 1 || c.dead || AL2.uh[c.id]) continue; const q = c.big ? c.r : CT[c.type].r; if (Math.hypot(c.x - AL2.pos.x, c.z - AL2.pos.z) < q + 4.5) { AL2.uh[c.id] = 1; creepDmg(c, 50); } } }
+  let tg = null, bd = (S.rng * 1.15) ** 2; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - AL2.pos.x, dz = o.z - AL2.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; tg = o; } }
+  if (!tg && B6.alive && !B6.shieldOn) { const cd = Math.hypot(B6.pos.x - AL2.pos.x, B6.pos.z - AL2.pos.z) - (B6.up ? 18 : 12); if (cd < S.rng * 1.15) tg = { x: 0, z: B6.pos.z, y: B6.up ? 26 : 14, cmd: true, off: B6.up ? 18 : 12 }; }
+  let gx, gz, sp = S.spd * (AL2.sup > 0 ? 1.3 : 1);
+  if (mode === 'def') { gx = AL2.lane * 0.5; gz = -(WZ.bz - 110); }
+  else if (mode === 'fol') { gx = pl.pos.x - 12; gz = pl.pos.z - 8; }
+  else if (mode === 'cau') { gx = pl.pos.x + 10; gz = pl.pos.z - 30; }
+  else { gx = AL2.lane; gz = Math.min(B6.up ? B6.pos.z + 10 : WZ.bz - 150, AL2.pos.z + 80); if (mode === 'chg') sp *= 1.3; }
+  const dx = gx - AL2.pos.x, dz = gz - AL2.pos.z, d = Math.hypot(dx, dz);
+  const hold = !!tg && mode !== 'chg' && mode !== 'fol' && mode !== 'cau' && Math.hypot(tg.x - AL2.pos.x, tg.z - AL2.pos.z) < S.rng * 0.8;
+  let want = AL2.yaw;
+  if (d > 6 && !hold) { const k = sp * dt / d; AL2.pos.x += dx * k; AL2.pos.z += dz * k; want = Math.atan2(dx, dz); }
+  AL2.pos.x = clamp(AL2.pos.x, -(WZ.HX - 8), WZ.HX - 8); AL2.pos.z = clamp(AL2.pos.z, -(WZ.HZ - 8), WZ.HZ - 8);
+  if (tg) {
+    const ex = tg.x - AL2.pos.x, ez = tg.z - AL2.pos.z, td = Math.hypot(ex, ez) - (tg.off || 0); if (hold || td < S.rng) want = Math.atan2(ex, ez);
+    if (td <= S.rng && AL2.cd <= 0 && AL2.stn <= 0) {
+      AL2.cd = S.cd * rnd(0.9, 1.1) * (AL2.sup > 0 ? 0.45 : 1); const ey = AL2.y + 2.6, ty = tg.y + 1.5, d3 = Math.hypot(ex, ty - ey, ez) || 1, v = 110;
+      emit(AL2.pos.x, ey, AL2.pos.z, ex / d3 * v, (ty - ey) / d3 * v, ez / d3 * v, 0x9affc8, clamp(d3 / v, 0.05, 0.5), 0);
+      const dm2 = S.dmg * (AL2.sup > 0 ? 1.5 : 1); if (tg.cmd) { B6.aiHit(dm2, AL2.pos.x, AL2.pos.z); burst(V3(tg.x + rnd(-8, 8), tg.y, tg.z - 6), 8, 10, 0xffc070, 0.3, 2); } else if (S.sp) { creepSplash(V3(tg.x, tg.y, tg.z), S.sp, dm2, true); burst(V3(tg.x, tg.y + 1, tg.z), 12, 12, 0xffc070, 0.4, 2); } else creepDmg(tg, dm2);
+    }
+  }
+  AL2.yaw += angDiff(AL2.yaw, want) * Math.min(1, dt * 6); AL2.y += ((AL2.ch === 'heli' ? 8 : 0) - AL2.y) * Math.min(1, dt * 2);
+}
+function aiProxy() { B6.aiCmd = false;
+  const p = B6.pp.ai;
+  if (AI.mode === 'foc' && AI.focus) { /* lệnh Tập trung theo mục tiêu người chơi đã khóa */
+    if (AI.focus === 'core' && B6.alive) { p.set(0, B6.up ? 30 : 17, B6.pos.z); B6.aiCmd = !B6.shieldOn; return; }
+    if (AI.focus === 'lk') { const f = AI.focusRef; if (f && !f.dead) { p.set(f.x, f.y + (f.h || 8) * 0.6, f.z); return; } }
+  } let best = null, bd = 110 * 110;
+  for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - gh.pos.x, dz = o.z - gh.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = o; } }
+  if (best) p.set(best.x, best.y + 1.5, best.z); else { let g2 = null, gd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || !o.big || o.kind === 'pil' && WB.pil <= 0) continue; const d = (o.x - gh.pos.x) ** 2 + (o.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = o; } } if (B6.alive && !B6.shieldOn) { const d = (0 - gh.pos.x) ** 2 + (B6.pos.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = { x: 0, z: B6.pos.z, y: 0, h: B6.up ? 50 : 30, cmd: true }; } }
+    B6.aiCmd = !!(g2 && g2.cmd && gd < 200 * 200);
+    if (g2 && gd < 200 * 200) p.set(g2.x, g2.y + (g2.h || 8) * 0.6, g2.z); else p.set(gh.pos.x, gh.pos.y + 6, clamp(gh.pos.z + 120, -(WZ.bz - 60), WZ.bz - 150)); }
+}
+function warAllies(dt) {
+  if (WR.pT > 0) { WR.pT -= dt; if (WR.pT <= 0 && !pl.alive) warRespawnPlayer(); }
+  if (pl.alive && tankUlt()) WR.ult.tk = true;
+  if (!WR.ult.run && (WK.used || SP.used || GA.used)) ultCdStart();
+  if (WR.ult.run) { WR.ult.t -= dt; if (WR.ult.t <= 0) { WR.ult.run = false; WK.used = SP.used = SH.used = GA.used = false; WR.ult.tk = false; } }
+  if (MP.ai) {
+    const a = WR.ai; if (!a.run && AIU.used && (AI.ch !== 'heli' || !gh.alive)) { a.run = true; a.t = 120; } if (a.run) { a.t -= dt; if (a.t <= 0) { a.run = false; AIU.used = false; } }
+    if (!gh.alive && AI.dead && !WR.aiDown) { WR.aiDown = true; WR.aiT = 8; }
+    if (WR.aiDown) {
+      WR.aiT -= dt;
+      if (WR.aiT <= 0) {
+        WR.aiDown = false; gh.pos.set(rnd(-14, 14) - 14, 0, -(WZ.bz - 24)); gh.tp.copy(gh.pos); gh.vel.set(0, 0, 0); gh.yaw = gh.ty = 0; gh.alive = true; gh.hp = 100; gh.tk = 0; gh.k = 0; gh.sh = 0; gh.m = 0;
+        AI.dead = false; AI.hp = AI.max; AI.inv = 2.5; AI.sh = AI.shMax; AI.shState = 'ready'; AI.shT = 0; AI.en = 100; AI.dashT = 0; AI.stab = false; AI.sS = 'idle'; AI.pOn = false; AI.rk = 0; AI.holdRobot = 0; AI.shOn = false; AI.kx = AI.kz = 0;
+        burst(V3(gh.pos.x, 2, gh.pos.z), 30, 14, 0x6dff9a, 0.7, 3);
+      }
+    }
+    aiProxy(); a2Tick(dt);
+  }
+  WR.hudT -= dt;
+  if (WR.hudT <= 0) {
+    WR.hudT = 0.15; bigInfo(); const w = $('warHud'); if (w) w.textContent = !pl.alive ? 'HỒI SINH ' + Math.ceil(WR.pT) + 's' : WR.ult.run ? 'ULTIMATE hồi ' + fmtT(WR.ult.t) : '';
+    const m2 = $('mate2'); m2.hidden = !MP.ai;
+    if (MP.ai) { $('mate2N').textContent = CNAME[AL2.ch] + ' · ' + AIM[AI.mode]; $('mate2V').textContent = AL2.alive ? Math.ceil(AL2.hp / AL2.max * 100) + '%' : 'HỒI SINH ' + Math.ceil(AL2.rt) + 's'; $('mate2Hp').firstElementChild.style.transform = 'scaleX(' + clamp(AL2.alive ? AL2.hp / AL2.max : 0, 0, 1) + ')'; }
+  }
+}
+/* ---- Bước 4: General địch + Trụ năng lượng (khiên Commander) ---- */
+const GDEF = {
+  gdef: { name: 'GENERAL GIÁP', hp: 2500, spd: 30, r: 4.5, h: 12, arm: 0.7 },
+  gart: { name: 'GENERAL PHÁO', hp: 1000, spd: 14, r: 4, h: 11, arm: 1 },
+  gair: { name: 'GENERAL BAY', hp: 800, spd: 50, r: 4, h: 6, arm: 1 },
+  gheal: { name: 'GENERAL HỒI', hp: 1000, spd: 18, r: 4, h: 11, arm: 1 },
+};
+const PIL_POS = [[-70, 150], [80, 330], [-30, 500]];
+const GEN_SPEC = [['gdef', 0, 15, 10], ['gart', 1, 0, -18], ['gheal', 1, -20, 12], ['gair', 2, 10, 0]];
+const M6b = { gold: new THREE.MeshStandardMaterial({ color: 0xd4a640, roughness: 0.4, metalness: 0.6 }), glowO: new THREE.MeshBasicMaterial({ color: 0xff8a1e }), glowG: new THREE.MeshBasicMaterial({ color: 0x7dff9a }) };
+const WAR_ROOTS = [], WBM = {}, WB = { pil: 3, shells: [], hudT: 0 }, _tv = V3(), _a2v = V3();
+function genModel(kind) {
+  const R = new THREE.Group(), D = M6.dark, Rd = M6.red, Y = M6b.gold, E = M6b.glowO;
+  const legs = (w, h, gap) => { for (const s of [-1, 1]) bx6(R, D, w, h, w * 1.2, s * gap, h / 2, 0); };
+  if (kind === 'gdef') {
+    legs(2.2, 4.5, 2.2); bx6(R, Rd, 7, 5, 4.2, 0, 7.2, 0); bx6(R, D, 3.4, 2.4, 3.2, 0, 10.6, 0); bx6(R, E, 2.4, 0.5, 0.3, 0, 10.7, 1.7);
+    for (const s of [-1, 1]) { bx6(R, Y, 3, 2, 4.4, s * 4.6, 9.2, 0); bx6(R, D, 1.8, 5, 2, s * 4.8, 6, 0); }
+    bx6(R, Rd, 1.4, 9, 6.5, -6.4, 6.4, 1.2); bx6(R, Y, 1.5, 9.4, 0.6, -6.4, 6.4, 4.5); bx6(R, D, 1.2, 1.2, 5, 5.5, 6.5, 2.5);
+  } else if (kind === 'gart') {
+    legs(1.8, 4, 3); bx6(R, Rd, 5, 4, 4, 0, 6.5, 0); bx6(R, D, 2.6, 2.2, 2.6, 0, 9.6, 0); bx6(R, E, 2, 0.45, 0.3, 0, 9.7, 1.4);
+    for (const s of [-1, 1]) { bx6(R, Y, 2.4, 1.6, 3.4, s * 3.6, 8.2, 0); const b = bx6(R, D, 1, 1, 9, s * 1.7, 11.5, -2.2); b.rotation.x = -0.6; bx6(R, Y, 1.3, 1.3, 1.2, s * 1.7, 14.2, 0.6); }
+    bx6(R, D, 3.6, 3, 2.4, 0, 8, -3);
+  } else if (kind === 'gair') {
+    legs(1.2, 3, 1.2); bx6(R, Rd, 3, 4.5, 3, 0, 5.2, 0); bx6(R, D, 2.2, 2, 2.2, 0, 8.2, 0); bx6(R, E, 1.8, 0.4, 0.3, 0, 8.3, 1.2);
+    for (const s of [-1, 1]) { bx6(R, Rd, 12, 0.4, 4, s * 7.4, 7.6, -1, s * 0.3); bx6(R, Y, 7, 0.45, 1.2, s * 5, 7.7, -0.5, s * 0.3); bx6(R, E, 1.2, 1.2, 2, s * 1.2, 3.5, -2.4); }
+  } else {
+    legs(1.3, 4, 1.3); bx6(R, Rd, 3.6, 6, 3, 0, 7, 0); bx6(R, D, 2.4, 2.2, 2.4, 0, 11.3, 0); bx6(R, M6b.glowG, 1.8, 0.4, 0.3, 0, 11.4, 1.3);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.25, 6, 24), M6b.glowG); ring.position.y = 14.6; ring.rotation.x = Math.PI / 2; R.add(ring);
+    for (const o of [[-4, 9, 0], [4, 9, 0], [0, 12, 4], [0, 12, -4]]) bx6(R, M6b.glowG, 1.1, 1.1, 1.1, o[0], o[1], o[2]);
+    bx6(R, Y, 1, 7, 1, 3.4, 5.5, 0);
+  }
+  R.visible = false; scene.add(R); WAR_ROOTS.push(R); return R;
+}
+function pilModel() {
+  const R = new THREE.Group();
+  bx6(R, M6.dark, 8, 3, 8, 0, 1.5, 0); bx6(R, M6.red, 3.6, 16, 3.6, 0, 11, 0); bx6(R, M6.dark, 8.6, 0.6, 8.6, 0, 8, 0); bx6(R, M6.dark, 7, 0.6, 7, 0, 14, 0);
+  const cr = bx6(R, M6b.glowO, 4, 4, 4, 0, 22.5, 0); cr.rotation.set(0.6, 0.7, 0);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 160, 6), new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, opacity: 0.3, depthWrite: false })); beam.position.y = 100; R.add(beam);
+  const lg = new THREE.BoxGeometry(1, 1, 1); lg.translate(0, 0, 0.5); const ls = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.6, depthWrite: false })); ls.visible = false; ls.frustumCulled = false; scene.add(ls);
+  R.visible = false; scene.add(R); WAR_ROOTS.push(R); R.userData.crystal = cr; R.userData.beam = beam; R.userData.laser = ls; return R;
+}
+function mkWBar() {
+  const g = new THREE.Group(), mb = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false }), mf = new THREE.MeshBasicMaterial({ color: 0xff3030, depthTest: false, depthWrite: false });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 1.4), mb), fg = new THREE.PlaneGeometry(11.6, 0.9); fg.translate(5.8, 0, 0); const fill = new THREE.Mesh(fg, mf); fill.position.set(-5.8, 0, 0.01);
+  back.renderOrder = 998; fill.renderOrder = 999; g.add(back, g.userData.fill = fill); g.visible = false; scene.add(g); return { g, fill };
+}
+for (let i = 0; i < 3; i++) WBM['pil' + i] = { root: pilModel(), bar: mkWBar() };
+WBM.tow = { root: arenas[6].userData.tower, bar: mkWBar() };
+{ const lg = new THREE.BoxGeometry(1, 1, 1); lg.translate(0, 0, 0.5); const ls = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.6, depthWrite: false })); ls.visible = false; ls.frustumCulled = false; scene.add(ls); WBM.tow.laser = ls;
+  const rg = new THREE.Mesh(new THREE.RingGeometry(53.5, 55, 64), new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.4; WBM.tow.root.add(rg); }
+const CM = { t: 6 };
+GEN_SPEC.forEach((sp, i) => { WBM['gen' + i] = { root: genModel(sp[0]), bar: mkWBar() }; });
+B6.shieldM = new THREE.Mesh(new THREE.SphereGeometry(24, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); B6.shieldM.position.y = 17; B6.root.add(B6.shieldM); B6.shieldOn = true; B6.shieldFlash = 0;
+{ /* Commander đứng dậy thành robot khổng lồ (dựng từ các khối của bản ngồi) */
+  const R = new THREE.Group(), D = M6.dark, Rd = M6.red;
+  bx6(R, D, 20, 6, 12, 0, 20, 0); bx6(R, Rd, 22, 16, 13, 0, 31, 0); bx6(R, B6.eyeM, 6, 5, 1, 0, 32, -7.2);
+  bx6(R, D, 24, 28, 3, 0, 34, 8.5); bx6(R, Rd, 4, 12, 3, -7, 54, 8.5, 0.2); bx6(R, Rd, 4, 12, 3, 7, 54, 8.5, -0.2); bx6(R, Rd, 4, 16, 3, 0, 56, 8.5);
+  bx6(R, D, 9, 8, 9, 0, 42, 0); bx6(R, B6.eyeM, 7, 1.5, 0.7, 0, 42.5, -4.7); bx6(R, Rd, 1.4, 8, 1.4, -3, 49, 0, 0.25); bx6(R, Rd, 1.4, 8, 1.4, 3, 49, 0, -0.25);
+  R.legs = []; R.arms = [];
+  for (const s of [-1, 1]) {
+    bx6(R, D, 9, 9, 11, s * 15.5, 38, 0); bx6(R, Rd, 1.8, 1.8, 11, s * 15.5, 41.5, -6.5); bx6(R, Rd, 1.8, 1.8, 11, s * 13.3, 41.5, -6.5); bx6(R, Rd, 1.8, 1.8, 11, s * 17.7, 41.5, -6.5);
+    const lg = new THREE.Group(); lg.position.set(s * 7, 19, 0); R.add(lg); bx6(lg, D, 7, 17, 8, 0, -9, 0); bx6(lg, Rd, 6.5, 5, 6, 0, -5, -4); bx6(lg, D, 8.5, 3, 13, 0, -17.5, -2); R.legs.push(lg);
+    const ag = new THREE.Group(); ag.position.set(s * 18.5, 36, 0); R.add(ag); bx6(ag, D, 6, 13, 6, 0, -6, 0); bx6(ag, Rd, 7, 12, 7, 0, -17, -2); bx6(ag, D, 9, 9, 9, 0, -26, -3); R.arms.push(ag);
+  }
+  R.visible = false; scene.add(R); WAR_ROOTS.push(R); B6.mech = R; B6.up = false; B6.st = 'seat'; B6.gt = 0; B6.ft = 3; B6.sc = 3;
+}
+B6.standStart = () => {
+  B6.up = true; B6.st = 'rise'; B6.riseT = 4.5; B6.root.visible = false; B6.ring.visible = false; B6.mech.visible = true; B6.mech.position.set(0, 0, B6.pos.z); B6.mech.scale.set(1, 0.5, 1); B6.ft = 3; B6.sc = 3; B6.pp.core.set(0, 24, B6.pos.z);
+  for (const o of CR.list) if (o.big && o.team === 1 && o.kind !== 'pil') { o.ox = rnd(-25, 25); o.oz = rnd(5, 30); }
+  flatRing(0, B6.pos.z, 2, 40, 0xff5a30, 0.8, 3); shake(1.2);
+};
+function cmdWalk(dt) { /* Commander địch đi bộ về tháp phe ta và tấn công */
+  if (!B6.up || !B6.alive) return; const M = B6.mech; B6.gt += dt;
+  for (const o of CR.list) if (o.big && o.team === 1 && o.kind !== 'pil' && o.ox !== undefined) { o.hx = o.ox; o.hz = clamp(B6.pos.z + o.oz, -(WZ.HZ - 10), WZ.HZ - 10); }
+  if (B6.st === 'rise') {
+    B6.riseT -= dt; const k = clamp(1 - B6.riseT / 4.5, 0, 1); M.scale.y = 0.5 + 0.5 * k * k * (3 - 2 * k); shake(0.12);
+    if (Math.random() < dt * 8) burst(V3(B6.pos.x + rnd(-16, 16), 1, B6.pos.z + rnd(-10, 10)), 6, 10, 0xb0a080, 0.6, 2);
+    if (B6.riseT <= 0) { B6.st = 'walk'; M.scale.set(1, 1, 1); }
+  } else {
+    const stopZ = -WZ.bz + 52, walking = B6.pos.z > stopZ; B6.st = walking ? 'walk' : 'siege';
+    if (walking) B6.pos.z = Math.max(stopZ, B6.pos.z - 6 * dt);
+    const sw = walking ? Math.sin(B6.gt * 2.2) : 0; M.legs[0].rotation.x = sw * 0.4; M.legs[1].rotation.x = -sw * 0.4; M.arms[0].rotation.x = -sw * 0.3; M.arms[1].rotation.x = sw * 0.3; M.position.y = walking ? Math.abs(sw) * 0.5 : 0;
+    if (walking) { const ph = Math.floor(B6.gt * 2.2 / Math.PI); if (ph !== B6.ph) { B6.ph = ph; if (Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) < 140) shake(0.3); burst(V3(rnd(-8, 8), 0.5, B6.pos.z - 4), 6, 8, 0xb0a080, 0.5, 2); } }
+    const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (T) {
+      const dz = B6.pos.z - T.z; B6.ft -= dt; B6.sc -= dt;
+      if (dz < 110 && B6.ft <= 0) { B6.ft = 2.5; for (const sx of [-15.5, 15.5]) emit(sx, 41, B6.pos.z - 10, 0, (30 - 41) / Math.max(dz, 20) * 140, -140, 0xff8a1e, clamp(dz / 140, 0.1, 0.8), 0); creepDmg(T, 70); burst(V3(0, 30, T.z), 12, 14, 0xff8a1e, 0.5, 2); }
+      if (dz < 70 && B6.sc <= 0) { B6.sc = 4; flatRing(0, B6.pos.z - 16, 2, 24, 0xff5a30, 0.6, 3); shake(0.6); bigAoE(0, B6.pos.z - 16, 22, 55, 14); creepDmg(T, 150); }
+    }
+  }
+  M.position.set(0, M.position.y, B6.pos.z); B6.pp.core.set(0, 30, B6.pos.z);
+}
+{ const el = document.createElement('div'); el.id = 'warInfo'; el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top,0px)) + 56px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;color:#ffd24a;text-shadow:0 1px 3px #000;text-align:center;display:none;white-space:nowrap'; document.body.appendChild(el); }
+function bigReset() {
+  WB.pil = 3; WB.shells = []; B6.shieldOn = true; B6.shieldFlash = 0;
+  PIL_POS.forEach((p, i) => { const m = WBM['pil' + i]; m.root.visible = true; m.root.position.set(p[0], 0, p[1]); CR.list.push({ big: true, kind: 'pil', type: 'pil', team: 1, id: 'p' + i, x: p[0], z: p[1], y: 0, r: 4.5, h: 24, hp: 1800, max: 1800, arm: 1, dead: false, flash: 0, tg: null, root: m.root, bar: m.bar, laser: m.root.userData.laser, lc: 12 + i * 5, ls: 'idle', lT: 0, la: 0, ld: 0 }); m.root.userData.laser.visible = false; });
+  { const m = WBM.tow; m.root.visible = true; CR.list.push({ big: true, kind: 'tow', type: 'tow', team: 0, id: 't0', name: 'THÁP CHỈ HUY', x: 0, z: -WZ.bz, y: 0, r: 11, h: 44, hp: 4000, max: 4000, arm: 1, dead: false, flash: 0, tg: null, tt: 0, cd: 1, root: m.root, bar: m.bar, laser: m.laser, lc: 7, ls: 'idle', lT: 0, la: 0, ld: 0, ldist: 100 }); m.laser.visible = false; }
+  CM.t = 6;
+  GEN_SPEC.forEach((sp, i) => {
+    const m = WBM['gen' + i], d = GDEF[sp[0]], hx = PIL_POS[sp[1]][0] + sp[2], hz = PIL_POS[sp[1]][1] + sp[3], fl = sp[0] === 'gair'; m.root.visible = true;
+    CR.list.push({ big: true, kind: sp[0], type: 'gen', team: 1, id: 'g' + i, name: d.name, x: hx, z: hz, hx, hz, y: fl ? 16 : 0, r: d.r, h: d.h, hp: d.hp, max: d.hp, arm: d.arm, spd: d.spd, dead: false, rs: 0, cd: rnd(1, 3), tt: 0, ht: 1, sm: 8, st: 'idle', stT: 0, lx: 0, lz: 0, yaw: Math.PI, flash: 0, tg: null, root: m.root, bar: m.bar });
+  });
+}
+function bigDmg(c, d) {
+  if (c.dead) return; c.hp -= d * c.arm; c.flash = 0.12; burst(V3(c.x, c.y + c.h * 0.6, c.z), 3, 8, 0xffa040, 0.25, 1); if (c.hp > 0) return;
+  c.dead = true; c.root.visible = false; explode(V3(c.x, c.y + c.h * 0.5, c.z), c.kind === 'pil' ? 5 : 3.2, 0xff8a30); burst(V3(c.x, c.y + c.h * 0.5, c.z), 80, 30, 0xffffff, 1, 4); shake(c.kind === 'pil' ? 1.4 : 0.8);
+  if (c.laser) c.laser.visible = false;
+  if (c.kind === 'tow') { say('THÁP CHỈ HUY ĐÃ SỤP', 'Căn cứ của bạn đã thất thủ', 2.6); for (let i = 0; i < 5; i++) explode(V3(rnd(-8, 8), rnd(4, 36), c.z + rnd(-8, 8)), rnd(2, 4), 0xff8a30); if (G.state === 'playing') { G.state = 'ending'; setTimeout(() => endGame(false), 2200); } return; }
+  if (c.kind === 'pil') {
+    WB.pil--; if (WB.pil > 0) say('TRỤ NĂNG LƯỢNG ĐÃ PHÁ', 'Còn ' + WB.pil + '/3 trụ', 2.2);
+    else { B6.shieldOn = false; say('COMMANDER ĐỊCH ĐỨNG DẬY', 'Khiên đã tắt · nó tiến về tháp của bạn, hạ nó trước khi quá muộn!', 3.6); explode(V3(0, 17, WZ.bz), 6, 0xffe08a); B6.standStart(); }
+  } else { c.rs = B6.up ? 54 : 45; say(c.name + ' ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ địch sau ' + c.rs + ' giây', 2, true); }
+}
+function genRespawn(c) { c.dead = false; c.hp = c.max; c.x = B6.up ? rnd(-25, 25) : rnd(-30, 30); c.z = B6.up ? clamp(B6.pos.z + 25 + rnd(-10, 10), -(WZ.HZ - 10), WZ.HZ - 10) : WZ.bz - 50; c.y = c.kind === 'gair' ? 16 : 0; c.tg = null; c.st = 'idle'; c.root.visible = true; burst(V3(c.x, 3, c.z), 30, 14, 0xff8a1e, 0.6, 3); }
+function bigPick(c, sight) {
+  let best = null, bd = sight * sight; const t = (ref, x, z) => { const dx = x - c.x, dz = z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = ref; } };
+  for (const o of CR.list) if (o.team === 0 && !o.dead) t(o, o.x, o.z);
+  if (pl.alive) t('p', pl.pos.x, pl.pos.z); if (MP.ai && gh.alive) t('g', gh.pos.x, gh.pos.z); if (AL2.alive) t('a', AL2.pos.x, AL2.pos.z);
+  return best;
+}
+function warThreat(px, pz) { /* đòn mạnh sắp trúng vị trí này: pháo, laser trụ, đập của General Giáp, bổ nhào của General Bay */
+  for (const s of WB.shells) if (s.t > 0 && Math.hypot(px - s.x, pz - s.z) < s.r + 7) return s;
+  for (const o of CR.list) {
+    if (!o.big || o.dead || o.team !== 1) continue; const d = Math.hypot(px - o.x, pz - o.z);
+    if (o.kind === 'pil') { if ((o.ls === 'aim' || o.ls === 'sweep') && d < (o.ldist || 0) + 14 && d > 1) { let df = Math.abs(Math.atan2(px - o.x, pz - o.z) - (o.la || 0)); if (df > Math.PI) df = 2 * Math.PI - df; if (df < 0.95) return o; } }
+    else if (o.kind === 'gdef') { if (o.cd < 1.0 && d < 28) return o; }
+    else if (o.kind === 'gair') { if (o.st === 'dive' && Math.hypot(px - o.lx, pz - o.lz) < 18) return o; }
+  }
+  return null;
+}
+function tgXYZ(t) { if (t === 'p') return pl.pos; if (t === 'g') return gh.pos; if (t === 'a') return _a2v.set(AL2.pos.x, AL2.y, AL2.pos.z); return _tv.set(t.x, t.y, t.z); }
+function hitRef(t, d) { if (t === 'p') hurtPlayer(d); else if (t === 'g') aiHurt(d); else if (t === 'a') a2Hurt(d); else creepDmg(t, d); }
+function bigAoE(x, z, r, d, yMax) {
+  if (pl.alive && pl.pos.y < (yMax || 8) && Math.hypot(pl.pos.x - x, pl.pos.z - z) < r) hurtPlayer(d);
+  if (MP.ai && gh.alive && Math.hypot(gh.pos.x - x, gh.pos.z - z) < r) aiHurt(d);
+  if (AL2.alive && Math.hypot(AL2.pos.x - x, AL2.pos.z - z) < r) a2Hurt(d);
+  for (const o of CR.list) if (o.team === 0 && !o.dead && Math.hypot(o.x - x, o.z - z) < r + 2) creepDmg(o, d * 2);
+}
+function bigTick(c, dt) {
+  c.flash = Math.max(0, c.flash - dt);
+  if (c.dead) { if (c.kind !== 'pil') { c.rs -= dt; if (c.rs <= 0) genRespawn(c); } return; }
+  if (c.kind === 'pil') { c.root.userData.crystal.rotation.y += dt * 1.5; pilLaser(c, dt); return; }
+  if (c.kind === 'tow') {
+    c.cd -= dt; c.tt -= dt; if (c.tg && (c.tg.dead || Math.hypot(c.tg.x - c.x, c.tg.z - c.z) > 120)) c.tg = null;
+    if (c.tt <= 0) { c.tt = 0.4; let bd = 110 * 110, best = null; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = o; } } c.tg = best; }
+    if (c.tg && c.cd <= 0) { c.cd = 1.1; const o = c.tg, ey = 36, ty = o.y + 1.5, dx = o.x - c.x, dz = o.z - c.z, d3 = Math.hypot(dx, ty - ey, dz) || 1; emit(c.x, ey, c.z, dx / d3 * 120, (ty - ey) / d3 * 120, dz / d3 * 120, 0x7af0ff, clamp(d3 / 120, 0.05, 0.6), 0); creepDmg(o, 16); }
+    towLaser(c, dt); return;
+  }
+  c.cd -= dt; c.tt -= dt; const d0 = Math.hypot(c.x - c.hx, c.z - c.hz);
+  if (c.tg && ((c.tg !== 'p' && c.tg !== 'g' && c.tg !== 'a' && c.tg.dead) || (c.tg === 'p' && !pl.alive) || (c.tg === 'g' && !(MP.ai && gh.alive)) || (c.tg === 'a' && !AL2.alive) || d0 > (c.kind === 'gart' ? 380 : 300))) c.tg = null;
+  if (c.tt <= 0) { c.tt = 0.5; c.tg = d0 > (c.kind === 'gart' ? 380 : 300) ? null : bigPick(c, c.kind === 'gart' ? 320 : 220); }
+  let tx = 0, ty = 0, tz = 0, dist = 1e9, goX = c.hx, goZ = c.hz, mv = 0, want = c.yaw;
+  if (c.tg) { const T = tgXYZ(c.tg); tx = T.x; ty = T.y; tz = T.z; dist = Math.hypot(tx - c.x, tz - c.z); want = Math.atan2(tx - c.x, tz - c.z); }
+  const k = c.kind;
+  if (k === 'gdef') {
+    if (c.tg) { if (dist > 10) { goX = tx; goZ = tz; mv = 1; } } else mv = d0 > 6 ? 1 : 0;
+    if (c.cd <= 0) { c.cd = 2.8; flatRing(c.x, c.z, 2, 21, 0xff5a30, 0.5, 3); shake(0.3); bigAoE(c.x, c.z, 19.5, 48); } /* luôn tự đập xuống đất mỗi 2,8 giây */
+  } else if (k === 'gart') {
+    if (c.tg) {
+      if (dist > 235) { goX = tx; goZ = tz; mv = 1; } else if (dist < 100) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; }
+      if (dist <= 250 && c.cd <= 0) { c.cd = 3.2; WB.shells.push({ x: tx, z: tz, t: 1.5, rt: 0, r: 11, d: 68 }); }
+    } else mv = d0 > 6 ? 1 : 0;
+  } else if (k === 'gheal') {
+    if (c.tg) { if (dist > 60) { goX = tx; goZ = tz; mv = 1; } else if (dist < 30) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; }
+      if (dist < 75 && c.cd <= 0) { c.cd = 1.3; const ey = c.y + 8, d3 = Math.hypot(tx - c.x, ty + 1.5 - ey, tz - c.z) || 1; emit(c.x, ey, c.z, (tx - c.x) / d3 * 95, (ty + 1.5 - ey) / d3 * 95, (tz - c.z) / d3 * 95, 0x14a83c, clamp(d3 / 95, 0.05, 0.5), 0); if (Math.random() < 0.7) hitRef(c.tg, 14); }
+      c.sm -= dt; if (c.sm <= 0 && CR.list.length < CR.lim * 2 - 6) { c.sm = 14; for (let i = 0; i < 3; i++) spawnCreep(1, 'inf', c.x + rnd(-6, 6), c.z + rnd(-6, 6)); burst(V3(c.x, 3, c.z), 20, 12, 0x7dff9a, 0.5, 2); }
+    } else mv = d0 > 6 ? 1 : 0;
+    c.ht -= dt; if (c.ht <= 0) { c.ht = 1; let n = 0; for (const o of CR.list) { if (o.team !== 1 || o.dead || o === c || o.hp >= o.max || Math.hypot(o.x - c.x, o.z - c.z) > 45) continue; o.hp = Math.min(o.max, o.hp + o.max * (o.kind === 'pil' ? 0.01 : o.big ? 0.04 : 0.12)); n++; } if (n) flatRing(c.x, c.z, 2, 20, 0x7dff9a, 0.6, 2); }
+  } else { /* gair: bổ nhào */
+    if (c.st === 'dive') {
+      c.stT -= dt; const dx = c.lx - c.x, dz = c.lz - c.z, dd = Math.hypot(dx, dz) || 1, sp = 95 * dt; if (dd > sp) { c.x += dx / dd * sp; c.z += dz / dd * sp; } want = Math.atan2(dx, dz); c.y = Math.max(2.5, c.y - 40 * dt);
+      if (dd < 7 || c.stT <= 0) { flatRing(c.x, c.z, 2, 10, 0xff5a30, 0.45, 3); shake(0.3); bigAoE(c.x, c.z, 9, 52, 12); c.st = 'back'; c.stT = 1.6; c.cd = 4.5; }
+    } else if (c.st === 'back') { c.stT -= dt; c.y = Math.min(16, c.y + 18 * dt); goX = c.hx; goZ = c.hz; mv = 1; if (c.stT <= 0) c.st = 'idle'; }
+    else {
+      c.y += (16 - c.y) * Math.min(1, dt * 3);
+      if (c.tg) { if (dist > 45) { goX = tx; goZ = tz; mv = 1; } if (c.cd <= 0 && dist < 110) { c.st = 'dive'; c.stT = 2; c.lx = tx; c.lz = tz; } } else mv = d0 > 6 ? 1 : 0;
+    }
+  }
+  if (mv && c.st !== 'dive') { const dx = goX - c.x, dz = goZ - c.z, dd = Math.hypot(dx, dz) || 1, sp = (k === 'gair' && c.st === 'back' ? 45 : c.spd) * dt; c.x += dx / dd * sp; c.z += dz / dd * sp; if (!c.tg) want = Math.atan2(dx, dz); }
+  c.x = clamp(c.x, -(WZ.HX - 8), WZ.HX - 8); c.z = clamp(c.z, -(WZ.HZ - 8), WZ.HZ - 8);
+  c.yaw += angDiff(c.yaw, want) * Math.min(1, dt * 5); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.yaw;
+}
+function towLaser(c, dt) { /* tháp ta quét tia hồng lớn: sát thương thấp, vùng rộng */
+  const L = c.laser; if (!L) return; const H = 34;
+  if (c.ls === 'idle') {
+    c.lc -= dt;
+    if (c.lc <= 0) {
+      let best = null, bd = 210 * 210; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd) { bd = d; best = { x: o.x, z: o.z }; } }
+      if (B6.alive) { const d = (B6.pos.x - c.x) ** 2 + (B6.pos.z - c.z) ** 2; if (d < bd) { bd = d; best = { x: B6.pos.x, z: B6.pos.z }; } }
+      if (best) { c.la = Math.atan2(best.x - c.x, best.z - c.z); c.ldist = clamp(Math.hypot(best.x - c.x, best.z - c.z), 30, 210); c.ls = 'aim'; c.lT = 1.3; } else c.lc = 2;
+    }
+  } else if (c.ls === 'aim') {
+    c.lT -= dt; L.visible = true; L.position.set(c.x, H, c.z); L.rotation.order = 'YXZ'; L.rotation.x = Math.atan2(H, c.ldist); L.rotation.y = c.la - 1; L.scale.set(1.5, 1.5, Math.hypot(c.ldist, H) + 8); L.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(c.lT * 14));
+    if (c.lT <= 0) { c.ls = 'sweep'; c.lT = 3.2; c.ld = 0; }
+  } else {
+    c.lT -= dt; const a = c.la - 1 + 2 * (1 - c.lT / 3.2); L.rotation.y = a; L.scale.set(9, 9, Math.hypot(c.ldist, H) + 8); L.material.opacity = 0.55; c.ld -= dt;
+    if (c.ld <= 0) {
+      c.ld = 0.25; const dx = Math.sin(a), dz = Math.cos(a), hit = (x, z, rr) => { const rx = x - c.x, rz = z - c.z, f = rx * dx + rz * dz; return f > 0 && f < c.ldist + 14 && Math.abs(rx * dz - rz * dx) < 7 + rr; };
+      for (const o of CR.list) if (o.team === 1 && !o.dead && hit(o.x, o.z, o.big ? o.r : 1.5)) creepDmg(o, 7);
+      if (B6.alive && hit(B6.pos.x, B6.pos.z, B6.up ? 16 : 12)) B6.aiHit(5);
+    }
+    if (c.lT <= 0) { L.visible = false; c.ls = 'idle'; c.lc = 12; }
+  }
+}
+function towHeal(dt) { /* ở gần tháp phe ta: hồi máu chậm */
+  const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (!T) return; const near = (x, z) => Math.hypot(x - T.x, z - T.z) < 55, k = 0.015 * dt;
+  if (pl.alive && near(pl.pos.x, pl.pos.z) && pl.hp < pl.maxHp) { pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * k); if (Math.random() < dt * 2) burst(pCenter(), 3, 5, 0xff9ad8, 0.4, 1); }
+  if (MP.ai && gh.alive && !AI.dead && near(gh.pos.x, gh.pos.z) && AI.hp < AI.max) { AI.hp = Math.min(AI.max, AI.hp + AI.max * k); gh.hp = Math.round(AI.hp / AI.max * 100); }
+  if (AL2.alive && near(AL2.pos.x, AL2.pos.z) && AL2.hp < AL2.max) AL2.hp = Math.min(AL2.max, AL2.hp + AL2.max * k);
+}
+function pilLaser(c, dt) { /* tháp địch quét laser, hồi chiêu rất lâu */
+  const L = c.laser;
+  if (c.ls === 'idle') { c.lc -= dt; if (c.lc <= 0) { const t = bigPick(c, 210); if (t) { const T = tgXYZ(t); c.la = Math.atan2(T.x - c.x, T.z - c.z); c.ldist = clamp(Math.hypot(T.x - c.x, T.z - c.z), 25, 210); c.ls = 'aim'; c.lT = 1.3; } else c.lc = 2; } }
+  else if (c.ls === 'aim') { c.lT -= dt; L.visible = true; L.position.set(c.x, 18, c.z); L.rotation.order = 'YXZ'; L.rotation.x = Math.atan2(18, c.ldist); L.rotation.y = c.la - 0.7; L.scale.set(0.75, 0.75, Math.hypot(c.ldist, 18) + 8); L.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(c.lT * 14)); if (c.lT <= 0) { c.ls = 'sweep'; c.lT = 2.8; c.ld = 0; } }
+  else {
+    c.lT -= dt; const a = c.la - 0.7 + 1.4 * (1 - c.lT / 2.8); L.rotation.y = a; L.scale.set(3.6, 3.6, Math.hypot(c.ldist, 18) + 8); L.material.opacity = 0.7; c.ld -= dt;
+    if (c.ld <= 0) {
+      c.ld = 0.2; const dx = Math.sin(a), dz = Math.cos(a), hit = (x, z, rr) => { const rx = x - c.x, rz = z - c.z, f = rx * dx + rz * dz; return f > 0 && f < c.ldist + 10 && Math.abs(rx * dz - rz * dx) < 3.3 + rr; };
+      if (pl.alive && pl.pos.y < 26 && hit(pl.pos.x, pl.pos.z, 2)) hurtPlayer(10, { shieldMul: 2 }); if (MP.ai && gh.alive && hit(gh.pos.x, gh.pos.z, 2)) aiHurt(10, { shieldMul: 2 }); if (AL2.alive && hit(AL2.pos.x, AL2.pos.z, 2)) a2Hurt(10, { shieldMul: 2 });
+      for (const o of CR.list) if (o.team === 0 && !o.dead && hit(o.x, o.z, o.big ? o.r : 1.5)) creepDmg(o, 25);
+    }
+    if (c.lT <= 0) { L.visible = false; c.ls = 'idle'; c.lc = 10; }
+  }
+}
+function cmdTick(dt) { /* Commander địch bắn pháo vào mục tiêu trong tầm */
+  if (!B6.alive || B6.st === 'rise') return; CM.t -= dt; if (CM.t > 0) return;
+  const t = bigPick({ x: 0, z: B6.pos.z }, 175); if (!t) { CM.t = 1; return; }
+  CM.t = B6.shieldOn ? 6.5 : 4; const T = tgXYZ(t), tx = T.x, tz = T.z;
+  for (let i = 0; i < 3; i++) WB.shells.push({ x: tx + rnd(-10, 10), z: tz + rnd(-10, 10), t: 1.6 + i * 0.25, rt: 0, r: 13, d: 70 });
+  burst(V3(0, B6.up ? 42 : 22, B6.pos.z - 6), 20, 14, 0xff6a30, 0.5, 1);
+}
+function bigShells(dt) {
+  for (let i = WB.shells.length - 1; i >= 0; i--) {
+    const s = WB.shells[i]; s.t -= dt; s.rt -= dt; if (s.rt <= 0) { s.rt = 0.25; flatRing(s.x, s.z, 1, s.r, 0xff3a2a, 0.3, 2); }
+    if (s.t <= 0) { explode(V3(s.x, 1, s.z), 2.6, 0xff6a30); burst(V3(s.x, 1.5, s.z), 30, 20, 0xffc070, 0.6, 3); shake(0.5); bigAoE(s.x, s.z, s.r, s.d || 45); WB.shells.splice(i, 1); }
+  }
+}
+function bigBars() {
+  for (const c of CR.list) {
+    if (!c.big) continue; const b = c.bar, show = !c.dead && Math.hypot(c.x - pl.pos.x, c.z - pl.pos.z) < 260; b.g.visible = show; if (!show) continue;
+    b.g.position.set(c.x, c.y + c.h + 3.5, c.z); b.g.quaternion.copy(camera.quaternion); b.fill.scale.x = Math.max(0.001, c.hp / c.max); b.fill.material.color.setHex(c.flash > 0 ? 0xffffff : c.team === 0 ? 0x4fd8ff : c.kind === 'pil' ? 0xff8a1e : 0xff3030);
+  }
+}
+function bigInfo() {
+  const el = $('warInfo'); if (!el) return; let tw = 0; for (const c of CR.list) if (c.kind === 'tow') tw = Math.max(0, Math.round(c.hp / c.max * 100));
+  if (B6.up) { el.textContent = 'COMMANDER ĐỊCH ĐANG TIẾN VỀ THÁP  ·  THÁP TA ' + tw + '%'; return; }
+  el.textContent = 'TRỤ NĂNG LƯỢNG ' + WB.pil + '/3  ·  KHIÊN COMMANDER: ' + (B6.shieldOn ? 'BẬT' : 'TẮT') + '  ·  THÁP TA ' + tw + '%';
+}
+function warReset() { CR.list = []; CR.id = 0; CR.wave = 0; CR.wt = 2; CR.ac = 0; for (const im of CR.ims) im.count = 0; bigReset(); }
+const CR_HPM = { inf: 1.3, tnk: 0.75 }, CR_DMM = { tnk: 1.5 }; /* phe địch: bộ binh trâu hơn 30%, xe tăng yếu máu hơn nhưng bắn mạnh hơn */
+function spawnCreep(team, type, x, z) {
+  const s = CT[type], hp = Math.round(s.hp * (team ? (CR_HPM[type] || 1) : 1)); CR.list.push({ id: CR.id++, team, type, x, z, y: s.y, yaw: team ? Math.PI : 0, hp, max: hp, dm: team ? (CR_DMM[type] || 1) : 1, cd: rnd(0, s.cd), tt: rnd(0, 0.4), tg: null, lx: rnd(-100, 100), flash: 0, ph: rnd(0, 6.28), dead: false, mv: false });
+}
+function spawnWave(team) {
+  if (CR.list.filter(c => c.team === team).length > CR.lim - 6) return;
+  const w = CR.wave, z0 = team && B6.up ? Math.min(WZ.HZ - 14, B6.pos.z + 30) : (team ? 1 : -1) * (WZ.bz - 40), add = (type, n) => { for (let i = 0; i < n; i++) spawnCreep(team, type, rnd(-70, 70), z0 + rnd(-10, 10)); };
+  { const n = 4 + Math.min(4, (w / 3) | 0), wf = team ? Math.round(n * 0.4) : 0; add('inf', n - wf); add('wlf', wf); } add('tnk', 1 + (w >= 4 ? 1 : 0)); add('drn', w % 2 ? 2 : 1);
+}
+function creepDmg(c, d) { if (c.dead) return; if (c.team === 1 && G.boss === 6 && (WK.on || AIU.wk > 0 || AL2.wk > 0)) d *= 1.25; /* Làm suy yếu: mọi đơn vị địch nhận +25% */ if (c.big) { bigDmg(c, d); return; } c.hp -= d; c.flash = 0.12; if (c.type === 'wlf' && c.hp > 0 && !(c.evCd > 0)) { c.ev = 0.6; c.evCd = 1.8; c.evs = Math.random() < 0.5 ? -1 : 1; } if (c.hp <= 0) { c.dead = true; burst(V3(c.x, c.y + 1.6, c.z), c.type === 'tnk' ? 16 : 9, 12, CR_COL[c.team].tr, 0.45, 3); if (c.type === 'tnk') explode(V3(c.x, 1.5, c.z), 1.1, 0xffa040); } }
+/* vũ khí người chơi chỉ trúng creep địch (phe 1) */
+function wzFallAt(x, z, ax, az) { const d = Math.hypot(x - ax, z - az); return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); }
+function wzFall(x, z) { const d = Math.hypot(x - pl.pos.x, z - pl.pos.z); return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); } /* sát thương giảm dần theo khoảng cách từ người chơi */
+function creepHit(p, dmg) {
+  for (const c of CR.list) {
+    if (c.team !== 1 || c.dead) continue; const s = c.big ? c : CT[c.type]; if (Math.abs(p.y - (c.y + s.h / 2)) > s.h / 2 + 0.8) continue;
+    const dx = p.x - c.x, dz = p.z - c.z, rr = s.r + 0.7; if (dx * dx + dz * dz < rr * rr) { creepDmg(c, dmg * wzFall(c.x, c.z)); return true; }
+  }
+  return false;
+}
+function creepSplash(p, rad, dmg, ally) { for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; if (Math.hypot(c.x - p.x, c.z - p.z) < rad + (c.big ? c.r : CT[c.type].r) && Math.abs(c.y - p.y) < rad + 6) creepDmg(c, ally ? dmg : dmg * wzFall(c.x, c.z)); } }
+function creepSeg(a0, a1, dmg, hit) {
+  const ab = a1.clone().sub(a0), l2 = ab.lengthSq() || 1, q = V3();
+  for (const c of CR.list) {
+    if (c.team !== 1 || c.dead || hit['c' + c.id]) continue; const s = c.big ? c : CT[c.type], cy = c.y + s.h / 2;
+    const t = clamp(((c.x - a0.x) * ab.x + (cy - a0.y) * ab.y + (c.z - a0.z) * ab.z) / l2, 0, 1); q.copy(a0).addScaledVector(ab, t);
+    if (Math.hypot(q.x - c.x, q.z - c.z) < s.r + 1.6 && Math.abs(q.y - cy) < s.h / 2 + 2) { hit['c' + c.id] = 1; creepDmg(c, dmg * wzFall(c.x, c.z)); burst(q, 8, 10, 0x9aeaff, 0.3, 2); }
+  }
+}
+function creepMelee(c0, fwd, reach, dmg) {
+  for (const c of CR.list) {
+    if (c.team !== 1 || c.dead) continue; const s = c.big ? c : CT[c.type], dx = c.x - c0.x, dz = c.z - c0.z, d = Math.hypot(dx, dz);
+    if (d - s.r < reach && (dx * fwd.x + dz * fwd.z) / (d || 1) > 0.2 && Math.abs(c.y + s.h / 2 - c0.y) < 9) { creepDmg(c, dmg * wzFall(c.x, c.z)); burst(V3(c.x, c.y + 2, c.z), 10, 12, 0x9aeaff, 0.4, 2); }
+  }
+}
+let WZO = [];
+function wzObs() { /* vật cản theo đúng kích thước model: Trụ (tròn), tháp ta và Commander (hộp), General (tròn, chỉ chặn mech) */
+  WZO = [];
+  for (const o of CR.list) { if (!o.big || o.dead) continue;
+    if (o.kind === 'pil') WZO.push({ x: o.x, z: o.z, r: 4, h: 25 });
+    else if (o.kind === 'tow') WZO.push({ x: o.x, z: o.z, hx: 15, hz: 15, h: 36 });
+    else if (o.team === 1) WZO.push({ x: o.x, z: o.z, r: o.r * 0.85, h: o.h, y: o.y, gen: 1 }); }
+  if (B6.alive) WZO.push(B6.up ? { x: 0, z: B6.pos.z, hx: 18, hz: 11, h: 54 } : { x: 0, z: WZ.bz, hx: 15, hz: 10, h: 42 });
+}
+function wzPush(p, y, ex, mech) {
+  for (const o of WZO) {
+    if (o.gen && !mech) continue; if (y > (o.y || 0) + o.h + 1) continue;
+    const dx = p.x - o.x, dz = p.z - o.z;
+    if (o.r) { const d = Math.hypot(dx, dz), lim = o.r + ex; if (d < lim) { const k = lim / Math.max(d, 0.01); p.x = o.x + dx * k; p.z = o.z + dz * k; } }
+    else { const px = o.hx + ex - Math.abs(dx), pz = o.hz + ex - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) p.x = o.x + (dx < 0 ? -1 : 1) * (o.hx + ex); else p.z = o.z + (dz < 0 ? -1 : 1) * (o.hz + ex); } }
+  }
+}
+function wzCrowd() { /* người chơi, AI thứ nhất, AI thứ hai không đi xuyên nhau và không xuyên công trình */
+  const pr = (a, ay, b, by, mn, fa, fb) => { if (Math.abs(ay - by) > 4.5) return; const sx = b.x - a.x, sz = b.z - a.z, sd = Math.hypot(sx, sz); if (sd >= mn) return; const nx = sd > 0.01 ? sx / sd : 1, nz = sd > 0.01 ? sz / sd : 0, ov = mn - sd; a.x -= nx * ov * fa; a.z -= nz * ov * fa; b.x += nx * ov * fb; b.z += nz * ov * fb; };
+  const g = MP.ai && gh.alive, a2 = AL2.alive;
+  if (a2 && pl.alive) pr(pl.pos, pl.pos.y, AL2.pos, AL2.y, 3.6, 0.5, 0.5);
+  if (a2 && g) { const ox = gh.pos.x, oz = gh.pos.z; pr(gh.pos, gh.pos.y, AL2.pos, AL2.y, 3.6, 0.5, 0.5); if (gh.tp) { gh.tp.x += gh.pos.x - ox; gh.tp.z += gh.pos.z - oz; } }
+  wzObs(); for (const o of CR.list) if (o.big && !o.dead && o.team === 1 && o.kind !== 'pil') wzPush(o, o.y, 0, false);
+  if (g) { const ox = gh.pos.x, oz = gh.pos.z; wzPush(gh.pos, gh.pos.y, 2, true); if (gh.tp) { gh.tp.x += gh.pos.x - ox; gh.tp.z += gh.pos.z - oz; } } if (a2) wzPush(AL2.pos, AL2.y, 2, true);
+}
+const AIBAR = { a: null, b: null };
+function aiBars() { /* thanh máu trên đầu model AI */
+  if (!AIBAR.a) { AIBAR.a = mkWBar(); AIBAR.b = mkWBar(); AIBAR.a.g.scale.setScalar(0.55); AIBAR.b.g.scale.setScalar(0.55); }
+  const ok = G.state === 'playing' || G.state === 'ending';
+  const set = (B2, on, x, y, z, f) => { B2.g.visible = !!on; if (!on) return; B2.g.position.set(x, y, z); B2.g.quaternion.copy(camera.quaternion); B2.fill.scale.x = Math.max(0.001, clamp(f, 0, 1)); B2.fill.material.color.setHex(f < 0.3 ? 0xff5a3a : 0x4fd8ff); };
+  set(AIBAR.a, ok && G.boss === 6 && MP.ai && gh.alive, gh.pos.x, gh.pos.y + 8.5, gh.pos.z, gh.hp / 100);
+  set(AIBAR.b, ok && G.boss === 6 && AL2.alive, AL2.pos.x, AL2.y + 8.5, AL2.pos.z, AL2.hp / AL2.max);
+}
+function lkTick() { /* chỉ khóa được General ở gần */
+  let b = null, bd = 132 * 132; for (const o of CR.list) { if (o.team !== 1 || o.dead || o.kind === 'pil' || o.kind === 'tow' || !o.big) continue; const d = (o.x - pl.pos.x) ** 2 + (o.z - pl.pos.z) ** 2; if (d < bd) { bd = d; b = o; } }
+  B6.lkOk = !!b; B6.lkRef = b; B6.parts.lk.alive = !!b; if (b) { B6.pp.lk.set(b.x, b.y + (b.h || 8) * 0.55, b.z); B6.parts.lk.name = b.name || 'GENERAL'; }
+  B6.coreOk = B6.alive && Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) - (B6.up ? 18 : 12) < 137;
+  if (G.lockOn) { const okT = G.target === 'lk' ? !!b : G.target === 'core' ? B6.coreOk : false; if (!okT) { if (b) G.target = 'lk'; else if (B6.coreOk) G.target = 'core'; else { G.lockOn = false; G.target = 'core'; } } }
+}
+function warTick(dt) {
+  a2Pose(dt); if (G.state === 'playing' && G.intro <= 0) { lkTick(); wzCrowd(); }
+  if (G.intro > 0 || G.state !== 'playing') return;
+  warAllies(dt);
+  CR.list = CR.list.filter(c => !c.dead || c.big);
+  CR.wt -= dt; if (CR.wt <= 0) { CR.wt = 14; spawnWave(0); spawnWave(1); CR.wave++; }
+  const L = CR.list, plOK = pl.alive, ghOK = MP.ai && gh.alive && !AI.dead, hx = WZ.HX - 6, hz = WZ.HZ - 6;
+  for (const c of L) {
+    if (c.big) { bigTick(c, dt); continue; }
+    if (c.dead) continue; const s = CT[c.type]; c.flash = Math.max(0, c.flash - dt); c.cd -= dt; c.tt -= dt; if (c.evCd > 0) c.evCd -= dt;
+    if (c.tg && ((c.tg !== 'p' && c.tg !== 'g' && c.tg !== 'a' && c.tg !== 'k' && c.tg.dead) || (c.tg === 'p' && !plOK) || (c.tg === 'g' && !ghOK) || (c.tg === 'a' && !AL2.alive) || (c.tg === 'k' && (B6.shieldOn || !B6.alive)))) c.tg = null;
+    if (c.tt <= 0) {
+      c.tt = rnd(0.35, 0.55); let bd = s.sight * s.sight, best = null;
+      for (const o of L) { if (o.team === c.team || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = o; } }
+      if (c.team === 1) {
+        if (plOK) { const dx = pl.pos.x - c.x, dz = pl.pos.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = 'p'; } }
+        if (ghOK) { const dx = gh.pos.x - c.x, dz = gh.pos.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = 'g'; } }
+        if (AL2.alive) { const dx = AL2.pos.x - c.x, dz = AL2.pos.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = 'a'; } }
+      }
+      if (c.team === 0 && !B6.shieldOn && B6.alive) { const dd = Math.max(0, Math.hypot(c.x, B6.pos.z - c.z) - (B6.up ? 18 : 12)); if (dd * dd < bd) { bd = dd * dd; best = 'k'; } }
+      if (c.team === 0 && c.type === 'inf') { /* bộ binh ta: gặp chó sói địch thì vừa bắn vừa lùi */
+        let wb = 100, wo = null; for (const o of L) { if (o.team !== 1 || o.dead || o.type !== 'wlf') continue; const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d < wb) { wb = d; wo = o; } }
+        if (wo) { c.kt = wo; best = wo; } else { c.kt = null; c.kd = 0; }
+      }
+      c.tg = best;
+    }
+    let mx = 0, mz = 0, want = c.yaw, moving = false;
+    if (c.tg) {
+      let tx, tz, ty; if (c.tg === 'p') { tx = pl.pos.x; tz = pl.pos.z; ty = pl.pos.y + 1.5; } else if (c.tg === 'g') { tx = gh.pos.x; tz = gh.pos.z; ty = gh.pos.y + 1.5; } else if (c.tg === 'a') { tx = AL2.pos.x; tz = AL2.pos.z; ty = AL2.y + 1.5; } else if (c.tg === 'k') { tx = 0; tz = B6.pos.z; ty = B6.up ? 24 : 12; } else { tx = c.tg.x; tz = c.tg.z; ty = c.tg.y + 1.5; }
+      const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1; want = Math.atan2(dx, dz);
+      if (d > s.rng * 0.75) { mx = dx / d; mz = dz / d; moving = true; }
+      if (d <= s.rng && c.cd <= 0 && (c.type !== 'wlf' || Math.abs(ty - c.y - 1.5) < 6)) {
+        c.cd = s.cd * rnd(0.85, 1.2); if (c.type === 'wlf') { burst(V3(tx, ty, tz), 4, 8, 0xff5a30, 0.2, 0); if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); } }
+        else {
+          const ey = c.y + 2, d3 = Math.hypot(dx, ty - ey, dz) || 1, sp = 95;
+          emit(c.x, ey, c.z, dx / d3 * sp, (ty - ey) / d3 * sp, dz / d3 * sp, CR_COL[c.team].tr, clamp(d3 / sp, 0.05, 0.5), 0);
+          if (c.type === 'tnk') burst(V3(c.x + Math.sin(c.yaw) * 3, c.y + 2.4, c.z + Math.cos(c.yaw) * 3), 5, 8, 0xffd070, 0.2, 0);
+          if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); }
+        }
+      }
+    } else {
+      const gz = (c.team ? -1 : 1) * (WZ.bz - 42), dx = c.lx - c.x, dz = gz - c.z;
+      if (Math.abs(dz) > 6) { const d = Math.hypot(dx, dz) || 1; mx = dx / d; mz = dz / d; want = Math.atan2(mx, mz); moving = true; }
+    }
+    let spm = s.spd;
+    if (c.kt) { if (c.kt.dead) { c.kt = null; c.kd = 0; } else if ((c.kd || 0) < 25) { const kx = c.x - c.kt.x, kz = c.z - c.kt.z, kd = Math.hypot(kx, kz) || 1; if (kd < 14) { mx = kx / kd; mz = kz / kd; moving = true; spm *= 0.6; c.kd = (c.kd || 0) + spm * dt; want = Math.atan2(-kx, -kz); } } }
+    if (c.ev > 0) { c.ev -= dt; mx = Math.cos(c.yaw) * c.evs; mz = -Math.sin(c.yaw) * c.evs; moving = true; spm *= 1.8; }
+    if (moving) { c.x += mx * spm * dt; c.z += mz * spm * dt; }
+    c.mv = moving; c.yaw += angDiff(c.yaw, want) * Math.min(1, dt * 8);
+    const fly = c.type === 'drn';
+    for (const o of L) { if (o === c || o.dead || o.big || (o.type === 'drn') !== fly) continue; const dx = c.x - o.x, dz = c.z - o.z; if (Math.abs(dx) < 3 && Math.abs(dz) < 3) { const d = Math.hypot(dx, dz) || 0.1; if (d < 2.6) { c.x += dx / d * (2.6 - d) * 0.4; c.z += dz / d * (2.6 - d) * 0.4; } } }
+    if (plOK && !fly && pl.pos.y < 3) { const dx = c.x - pl.pos.x, dz = c.z - pl.pos.z, d = Math.hypot(dx, dz) || 0.1; if (d < 3.6) { c.x += dx / d * (3.6 - d); c.z += dz / d * (3.6 - d); } }
+    wzPush(c, c.y, s.r * 0.7, false);
+    c.x = clamp(c.x, -hx, hx); c.z = clamp(c.z, -hz, hz);
+    if (fly) c.y = 9 + Math.sin(G.time * 2 + c.ph) * 0.8;
+  }
+  towHeal(dt); cmdWalk(dt); cmdTick(dt); bigShells(dt); bigBars();
+  const cnt = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (const c of L) {
+    if (c.dead || c.big) continue; const s = CT[c.type], idx = c.team * 4 + s.i, im = CR.ims[idx], n = cnt[idx]++; if (n >= CR.cap) continue;
+    _cD.position.set(c.x, c.y + (c.mv && (c.type === 'inf' || c.type === 'wlf') ? Math.abs(Math.sin(G.time * 9 + c.ph)) * 0.25 : 0), c.z); _cD.rotation.set(0, c.yaw, 0); _cD.scale.setScalar(s.sc); _cD.updateMatrix();
+    im.setMatrixAt(n, _cD.matrix); im.setColorAt(n, c.flash > 0 ? _cfl : _cwh);
+  }
+  for (let i = 0; i < 8; i++) { const im = CR.ims[i]; im.count = Math.min(cnt[i], CR.cap); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+}
+
 /* ===== AI teammate (single player) — reuses the 2-player partner machinery, driven locally ===== */
 MP.ai = false;
 const AI = { want: false, mode: 'atk', ch: 'heli', hp: 1, max: 1, sh: 1, shMax: 1, shState: 'ready', shT: 0, shHit: 0, shOn: false, inv: 0, dead: false, fireT: 1, heat: 0, ohT: 0, shotN: 0,
@@ -4347,10 +4983,10 @@ const AI = { want: false, mode: 'atk', ch: 'heli', hp: 1, max: 1, sh: 1, shMax: 
 const AIM = { atk: 'TẤN CÔNG', fol: 'THEO TÔI', def: 'PHÒNG THỦ', chg: 'XUNG PHONG', foc: 'TẬP TRUNG', cau: 'CẨN THẬN' };
 const AI_STAT = { tank: [220, 120, 17, 42], heli: [180, 100, 21, 48], arty: [260, 150, 10.5, 62] }; /* maxHp, shield, speed, range */
 const AI_DMG = 0.75;
-/* Ultimate của AI: Pháo thường (Làm suy yếu), Trực thăng thường (Super Robot), Xe tăng (lướt ≤15% máu) */
+/* Ultimate của AI: Pháo thường (Làm suy yếu), Trực thăng thường (Super Robot), Xe tăng (lướt ≤25% máu) */
 const AIU = { shOff: 0, used: false, wk: 0, sr: false, srT: 0, rkc: 4, stun: 0, ud: false, hit: {} };
 const aiUReset = () => { AIU.used = false; AIU.wk = 0; AIU.sr = false; AIU.srT = 0; AIU.rkc = 4; AIU.stun = 0; AIU.ud = false; AIU.hit = {}; };
-const tankU = () => AI.ch === 'tank' && MP.ai && gh.alive && !AI.dead && AI.hp > 0 && AI.hp <= AI.max * 0.15;
+const tankU = () => AI.ch === 'tank' && MP.ai && gh.alive && !AI.dead && AI.hp > 0 && AI.hp <= AI.max * 0.25;
 function aiUltHit() {
   const C = gh.pos;
   for (const k of B.keys) {
@@ -4366,7 +5002,7 @@ aiBtnSync();
 { const _u = mpUpdateUI; mpUpdateUI = function () { _u(); $('aiBtn').hidden = MP.room; }; }
 
 const _startGameRaw = startGame;
-startGame = function () { if (!MP.on && !MP.room && AI.want) return aiGo(); return _startGameRaw.apply(this, arguments); };
+startGame = function () { if (!MP.on && !MP.room && (AI.want || G.boss === 6)) return aiGo(); return _startGameRaw.apply(this, arguments); };
 const _resetGameRaw = resetGame;
 resetGame = function () { if (MP.ai && !AI.starting) aiStop(); return _resetGameRaw.apply(this, arguments); };
 
@@ -4383,14 +5019,14 @@ function aiGo() {
   $('mate').hidden = false;
 }
 function aiStop() {
-  aiUReset(); MP.on = false; MP.ai = false; MP.swapped = false; gh.alive = false; ghostG.visible = false; ghostShield.visible = false; ghostBar.visible = false; $('mate').hidden = true;
+  aiUReset(); MP.on = false; MP.ai = false; MP.swapped = false; gh.alive = false; ghostG.visible = false; ghostShield.visible = false; ghostBar.visible = false; $('mate').hidden = true; $('mate2').hidden = true; AL2.g.visible = false; AL2.alive = false;
   try { comOpen(false); } catch (_) { }
 }
 
 /* commands from the wheel */
 function aiCommand(c, k) {
   const m = { all: 'atk', ret: 'def', ast: 'chg', foc: 'foc', cau: 'cau', fol: 'fol' }[c]; if (!m) return;
-  AI.mode = m; AI.focus = (m === 'foc' && k) ? k : null; AI.keyT = 0; AI.cauWant = (m === 'cau' && AI.ch === 'arty') ? 40 : 0;
+  AI.mode = m; AI.focus = (m === 'foc' && k && (G.boss !== 6 || G.lockOn)) ? k : null; AI.focusRef = k === 'lk' ? B6.lkRef : null; AI.keyT = 0; AI.cauWant = (m === 'cau' && AI.ch === 'arty') ? 40 : 0;
 }
 
 /* damage taken by the AI (called from hurtPlayer while the partner is the swapped target) */
@@ -4410,6 +5046,7 @@ function aiHurt(amount, o) {
 }
 
 function aiPickKey() {
+  if (G.boss === 6) return 'ai';
   const f = AI.focus; if (f && B.parts[f] && (f === 'core' || B.parts[f].alive)) return f;
   const ks = B.keys.filter(k => B.parts[k] && B.parts[k].alive && !(k === 'core' && B.noCore)); if (!ks.length) return null;
   const minor = ks.filter(k => k !== 'core'), pool = minor.length && Math.random() < 0.65 ? minor : ks; return pool[(Math.random() * pool.length) | 0];
@@ -4435,10 +5072,11 @@ function aiHitR(dmg, pity) {
   if (Math.random() < aiHitChance() || (pity && AI.miss >= pity)) { AI.miss = 0; aiHit(dmg); }
   else { AI.miss++; const tp = B.pp[AI.key]; if (tp) burst(V3(tp.x + rnd(-6, 6), tp.y + rnd(-4, 4), tp.z + rnd(-6, 6)), 3, 8, 0xffd070, 0.25, 0); }
 }
-function aiThreat() { return MP.tgt === 'g' && (!!B.atk || (G.boss === 4 && (F4.jet.tgt === 'g' || F4.jug.tgt === 'g'))); }
+function aiThreat() { return (MP.tgt === 'g' && (!!B.atk || (G.boss === 4 && (F4.jet.tgt === 'g' || F4.jug.tgt === 'g')))) || (G.boss === 6 && !!AI.wt); }
 
 function aiTick(dt) {
   if (G.state !== 'playing') return;
+  AI.wt = G.boss === 6 && gh.alive ? warThreat(gh.pos.x, gh.pos.z) : null; AI.awA = AI.wt ? Math.atan2(gh.pos.x - AI.wt.x, gh.pos.z - AI.wt.z) : null;
   if (AI.inv > 0) AI.inv -= dt;
   if (gh.alive && AI.dead) { AI.dead = false; AI.hp = AI.max * 0.5; gh.hp = 50; AI.inv = 2.5; AI.sh = AI.shMax; AI.shState = 'ready'; AI.shT = 0; AI.en = 50; AI.dashT = 0; AI.stab = false; AI.sS = 'idle'; AI.pOn = false; AI.rk = 0; }
   if (!gh.alive) { gh.sh = 0; gh.m = 0; return; }
@@ -4447,7 +5085,7 @@ function aiTick(dt) {
   AI.formCd -= dt; AI.transT -= dt; AI.keyT -= dt; AI.dirT -= dt; AI.evCd -= dt; AI.mFlash -= dt; AI.shHit -= dt; AI.dashCd -= dt; AI.b5Sh = Math.max(0, (AI.b5Sh || 0) - dt); AI.b5T = Math.max(0, (AI.b5T || 0) - dt); AI.b5Cd = Math.max(0, (AI.b5Cd || 0) - dt); AI.holdRobot -= dt; AI.pCd -= dt; AI.rkT -= dt; AI.liftT -= dt;
   if (AI.dashT <= 0 && !AI.stab) AI.en = Math.min(100, AI.en + (gh.tk > 0.5 ? 20 : AI.ch === 'heli' ? 22 : AI.ch === 'arty' ? 12 : 15) * dt);
   AIU.stun = Math.max(0, AIU.stun - dt); AIU.wk = Math.max(0, AIU.wk - dt); AIU.shOff = Math.max(0, AIU.shOff - dt);
-  if (!AIU.used && AI.hp < AI.max * 0.3) {
+  if (!AIU.used && AI.hp < AI.max * (G.boss === 6 && AI.ch === 'heli' ? 0.4 : 0.3)) {
     if (AI.ch === 'arty') { AIU.used = true; AIU.wk = 8; AIU.stun = 1.5; sfx('weak'); say('AI: LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 1.6, true); burst(MP.ghostC, 30, 18, 0xb070ff, 0.6, 0); }
     else if (AI.ch === 'heli') { AIU.used = true; AIU.sr = true; AIU.srT = 0; AIU.rkc = 2; AI.holdRobot = 1e9; AI.formCd = 0; sfx('superOn'); say('AI: SUPER ROBOT', '', 1.6, true); burst(MP.ghostC, 40, 22, 0xffd24a, 0.7, 0); }
   }
@@ -4467,7 +5105,7 @@ function aiTick(dt) {
   const threat = aiThreat();
   if (AI.shState === 'broken') { AI.shT -= dt; if (AI.shT <= 0) { AI.shState = 'ready'; AI.sh = AI.shMax * 0.4; } }
   else if (!AI.shOn && AI.shHit <= 0) AI.sh = Math.min(AI.shMax, AI.sh + 16 * dt);
-  const wantSh = (rescue ? (rd < 10 && threat) : (AI.mode === 'cau' || (threat && (AI.mode === 'def' || AI.hp < AI.max * 0.4)))) || AI.b5Sh > 0;
+  const wantSh = (rescue ? (rd < 10 && threat) : (AI.mode === 'cau' || (threat && (AI.mode === 'def' || AI.hp < AI.max * 0.4)))) || AI.b5Sh > 0 || (G.boss === 6 && !!AI.wt && (AI.en < 40 || AI.hp < AI.max * 0.5));
   AI.shOn = wantSh && AI.shState === 'ready' && AI.sh > 0 && !trans && !AIU.sr && AIU.stun <= 0 && AIU.shOff <= 0; if (AI.shOn) AI.sh = Math.max(0, AI.sh - 6 * dt); gh.sh = AI.shOn ? 1 : 0;
   /* evade: when the boss locks onto us, sprint sideways */
   if (threat && !AI.thr) AI.react = 0.06 + Math.random() * 0.1; AI.thr = threat; if (threat) AI.react -= dt;
@@ -4492,13 +5130,13 @@ function aiTick(dt) {
     if (AIU.sr) { if (AIU.srT >= 7) R = st[3] * 1.6; else if (!threat && (AI.mode === 'atk' || AI.mode === 'chg' || AI.mode === 'foc')) R = 7; }
     const a = aw + AI.dir * 0.5; tx = tp.x + Math.sin(a) * R; tz = tp.z + Math.cos(a) * R;
   }
-  if (AI.evade > 0) { const pa = AI.b5T > 0 ? AI.b5Ang : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; tx = gh.pos.x + Math.sin(pa) * 30; tz = gh.pos.z + Math.cos(pa) * 30; }
+  if (AI.evade > 0) { const pa = AI.b5T > 0 ? AI.b5Ang : AI.awA != null ? AI.awA : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; tx = gh.pos.x + Math.sin(pa) * 30; tz = gh.pos.z + Math.cos(pa) * 30; }
   if (rescue) {
     if (rd > 7) { tx = pl.pos.x + (gh.pos.x - pl.pos.x) / rd * 4; tz = pl.pos.z + (gh.pos.z - pl.pos.z) / rd * 4; if (rd > 18 && AI.dashT <= 0 && AI.dashCd <= 0 && !robot && !AI.stab && !trans) { const hc = heli ? 33 : 35; if (AI.en >= hc) { AI.en -= hc; AI.dashT = heli ? 0.4 : 0.3; AI.dspd = heli ? 105 : 48; AI.dvx = (pl.pos.x - gh.pos.x) / rd; AI.dvz = (pl.pos.z - gh.pos.z) / rd; AI.dashCd = heli ? 0.5 : 0.4; burst(MP.ghostC, 20, 12, 0x7af0ff, 0.4, 0); } } }
     else { AI.ringA = (AI.ringA || 0) + (AI.ringDir || 1) * 1.7 * dt; tx = pl.pos.x + Math.sin(AI.ringA) * 3.5; tz = pl.pos.z + Math.cos(AI.ringA) * 3.5; }
   }
   { const mind = AI.mode === 'fol' ? 6 : 9, pushd = AI.mode === 'fol' ? 7.5 : 11; if (Math.hypot(pl.pos.x - tx, pl.pos.z - tz) < mind && pl.alive) { const ax = tx - pl.pos.x, az = tz - pl.pos.z, al = Math.max(0.1, Math.hypot(ax, az)); tx = pl.pos.x + ax / al * pushd; tz = pl.pos.z + az / al * pushd; } }
-  const lim = ARENA_R - 8, lim2 = rescue ? ARENA_R : lim, tr = Math.hypot(tx, tz); if (tr > lim2) { tx *= lim2 / tr; tz *= lim2 / tr; }
+  const lim = ARENA_R - 8, lim2 = rescue ? ARENA_R : lim, tr = Math.hypot(tx, tz); if (G.boss === 6) { const mx6 = WZ.HX - (rescue ? 2 : 8), mz6 = WZ.HZ - (rescue ? 2 : 8); tx = clamp(tx, -mx6, mx6); tz = clamp(tz, -mz6, mz6); } else if (tr > lim2) { tx *= lim2 / tr; tz *= lim2 / tr; }
   const mx = tx - gh.tp.x, mz = tz - gh.tp.z, ml = Math.hypot(mx, mz);
   let spd = (rb ? (AI.ch === 'arty' ? 8 : heli ? 15.6 : 10) : st[2]) * 0.85 * (AI.shOn ? 0.5 : 1) * (trans ? 0.4 : 1) * (AI.evade > 0 ? 1.25 : 1) * (rescue && rd > 7 ? 1.3 : 1) * (AIU.sr ? 1.3 : 1) * (tankU() ? 1.15 : 1) * (AIU.wk > 0 ? 0.75 : 1);
   if (AI.dashT > 0) { AI.dashT -= dt; gh.tp.x += AI.dvx * AI.dspd * dt; gh.tp.z += AI.dvz * AI.dspd * dt; const rr = Math.hypot(gh.tp.x, gh.tp.z); if (rr > lim) { gh.tp.x *= lim / rr; gh.tp.z *= lim / rr; } }
@@ -4538,7 +5176,7 @@ function clearInv() { if (AI.pass) { if (AI.inv > 0 && AI.inv <= 0.13) AI.inv = 
 /* ---- skills: dash (Lướt), heli boost-dodge, tank stab (Đâm), arty Punch, heli rockets — same costs/cooldowns as the player ---- */
 function aiDodge(dx, dz, heli, rb) {
   AI.evade = 1.3; AI.evDir = Math.random() < 0.5 ? 1 : -1; AI.evCd = G.boss === 4 ? 0.9 : 0.7;
-  const pa = AI.b5T > 0 ? AI.b5Ang : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; let sp = 0, cost = 0, t = 0;
+  const pa = AI.b5T > 0 ? AI.b5Ang : AI.awA != null ? AI.awA : Math.atan2(dx, dz) + AI.evDir * Math.PI / 2; let sp = 0, cost = 0, t = 0;
   if (AI.sS === 'ch') AI.sS = 'idle'; AI.pOn = false;
   if ((!AI.shOn || AI.mode === 'def') && AI.dashCd <= 0 && AI.dashT <= 0 && !rb && !AI.stab) {
     if (heli && AI.en >= (AI.mode === 'atk' ? 83 : 33)) { if (AI.shOn) { AIU.shOff = 0.5; AI.shOn = false; gh.sh = 0; } sp = 105; t = 0.4; cost = 33; for (const e of eproj) if (e.kind === 'missile' && e.pos.distanceTo(MP.ghostC) < 14) e.lostT = 0.1; }
@@ -4746,6 +5384,7 @@ function skinFrame(dt) {
     STL.a = lerp(STL.a, STL.t > 0 ? 0.35 : 1, damp(10, dt)); const n = +sk.slice(4);
     for (const v of [0, 1]) { const m = camoMat(n, v), tr = STL.a < 0.98; m.opacity = STL.a; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } } if (STL.t > 0) emit(pl.pos.x + rnd(-1.5, 1.5), pl.pos.y + rnd(0.5, 3), pl.pos.z + rnd(-1.5, 1.5), 0, 1, 0, CAMO[n - 1].c[3] ? (n === 4 ? 0xaec4e6 : 0x9aeaff) : 0x9aeaff, 0.3, 0);
   } else STL.a = 1;
+  olSet(pl.root, STL.a >= 0.98);
   heliDeco.visible = sk === 'heliY' && pl.k > 0.5; heliDeco.scale.setScalar(Math.max(0.001, pl.k));
   if (artySilver()) {
     const k = ease(pl.k), len = lerp(11, 8.5, k), bt = 0.42;
@@ -4764,6 +5403,10 @@ function swHits() {
   for (const key of B.keys) {
     const b = B.parts[key]; if ((!b.alive && key !== 'core' && !B.regen) || SW.hit[key]) continue;
     const wp = bossPartPos(key); if (wp.distanceTo(SW.pos) < b.r + SW_R) { SW.hit[key] = 1; G.mel = true; bossDamage(key, SW_DMG, wp.clone().lerp(SW.pos, 0.5)); G.mel = false; burst(wp, 30, 20, 0xffe27a, 0.6, 2); shake(0.45); }
+  }
+  if (G.boss === 6) for (const c of CR.list) {
+    if (c.team !== 1 || c.dead || SW.hit['c' + c.id]) continue; const q = c.big ? c : CT[c.type];
+    if (Math.hypot(c.x - SW.pos.x, c.z - SW.pos.z) < q.r + SW_R && SW.pos.y < c.y + q.h + 4) { SW.hit['c' + c.id] = 1; creepDmg(c, SW_DMG * wzFall(c.x, c.z)); burst(V3(c.x, c.y + q.h * 0.5, c.z), 14, 14, 0xffe27a, 0.4, 2); shake(0.25); }
   }
   for (let i = 0; i < rocks.length; i++) { const k = rocks[i]; if (k.alive && !SW.hit['r' + i] && SW.pos.y < 12 && rockDist(k, SW.pos.x, SW.pos.z) < SW_R) { SW.hit['r' + i] = 1; rockDamage(k, SW_DMG, true); burst(V3(k.x, 2, k.z), 14, 12, 0xffe27a, 0.4, 2); } }
   for (const e of eproj.slice()) if (e.pos.distanceTo(SW.pos) < 7) missileOrBulletCut(e);
@@ -4848,6 +5491,8 @@ try { unlocked2 = localStorage.getItem('tb_u2') === '1'; } catch (_) { }
 if (location.hash === '#boss2') unlocked2 = true;
 let unlocked5 = false;
 try { unlocked5 = localStorage.getItem('tb_u5') === '1'; } catch (_) { }
+let unlocked6 = false;
+try { unlocked6 = localStorage.getItem('tb_u6') === '1'; } catch (_) { }
 let unlocked4 = false;
 try { unlocked4 = localStorage.getItem('tb_u4') === '1'; } catch (_) { }
 let unlocked3 = false;
@@ -4855,6 +5500,7 @@ try { unlocked3 = localStorage.getItem('tb_u3') === '1'; } catch (_) { }
 if (location.hash === '#boss3') { unlocked3 = true; unlocked2 = true; }
 if (location.hash === '#boss4') { unlocked4 = unlocked3 = unlocked2 = true; }
 if (location.hash === '#boss5') { unlocked5 = unlocked4 = unlocked3 = unlocked2 = true; }
+if (location.hash === '#boss6') { unlocked6 = unlocked5 = unlocked4 = unlocked3 = unlocked2 = true; }
 try { const c = localStorage.getItem('tb_char'), d = localStorage.getItem('tb_diff'); if (c === 'heli' || c === 'tank' || c === 'arty') G.char = c; if (d !== null && DIFFS[+d]) G.diff = +d; } catch (_) { }
 function syncPick() {
   for (const b of $('charPick').children) b.setAttribute('aria-pressed', b.dataset.c === G.char);
@@ -4862,10 +5508,11 @@ function syncPick() {
   $('boss3Btn').disabled = !unlocked3; $('b3sub').textContent = unlocked3 ? 'Bay lượn, phun lửa, sấm sét. Phá cánh để hạ xuống' : 'Hạ Boss 2 để mở khóa';
   $('boss4Btn').disabled = !unlocked4; $('b4sub').textContent = unlocked4 ? 'Hai robot phối hợp: máy bay và xe tăng' : 'Hạ Boss 3 để mở khóa';
   $('boss5Btn').disabled = !unlocked5; $('b5sub').textContent = unlocked5 ? 'Hai xe F1 và xe Centurion trên đường đua, có tia laser' : 'Hạ Boss 4 để mở khóa';
+  $('boss6Btn').disabled = !unlocked6 || !!MP.room; $('b6sub').textContent = !unlocked6 ? 'Hạ Boss 5 để mở khóa' : MP.room ? 'Chưa hỗ trợ chơi 2 người' : 'Chiến trường hai phe (đang xây dựng)';
   for (const b of $('bossPick').children) b.setAttribute('aria-pressed', +b.dataset.b === G.boss);
   for (const b of $('diffPick').children) b.setAttribute('aria-pressed', +b.dataset.d === G.diff);
 }
-$('bossPick').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; G.boss = +b.dataset.b; syncPick(); });
+$('bossPick').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; if (+b.dataset.b === 6 && MP.room) return; G.boss = +b.dataset.b; syncPick(); });
 $('charPick').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; G.char = b.dataset.c; try { localStorage.setItem('tb_char', G.char); } catch (_) { } syncPick(); });
 $('diffPick').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; G.diff = +b.dataset.d; try { localStorage.setItem('tb_diff', G.diff); } catch (_) { } syncPick(); });
 syncPick();
@@ -4883,9 +5530,9 @@ function buildHud() {
   $('bossnm').textContent = B.title;
 }
 function setBoss(n) {
-  G.boss = n === 5 ? 5 : (n === 4 && typeof B4 !== 'undefined') ? 4 : (n === 3 && typeof B3 !== 'undefined') ? 3 : (n === 2 && typeof B2 !== 'undefined') ? 2 : 1;
-  B = G.boss === 5 ? B5 : G.boss === 4 ? B4 : G.boss === 3 ? B3 : G.boss === 2 ? B2 : B1; B5.root.visible = B === B5; B1.root.visible = B === B1; if (typeof B2 !== 'undefined') B2.root.visible = B === B2; if (typeof B3 !== 'undefined') B3.root.visible = B === B3; if (typeof B4 !== 'undefined') { JM.root.visible = GM.root.visible = B === B4; }
-  setArena(G.boss); buildHud(); if (G.boss >= 2 && G.boss !== 5) buildRocks(); else clearRocks();
+  G.boss = n === 6 ? 6 : n === 5 ? 5 : (n === 4 && typeof B4 !== 'undefined') ? 4 : (n === 3 && typeof B3 !== 'undefined') ? 3 : (n === 2 && typeof B2 !== 'undefined') ? 2 : 1;
+  B = G.boss === 6 ? B6 : G.boss === 5 ? B5 : G.boss === 4 ? B4 : G.boss === 3 ? B3 : G.boss === 2 ? B2 : B1; B6.root.visible = CR.group.visible = B === B6; if (B !== B6) { for (const r of WAR_ROOTS) r.visible = false; if (B6.shieldM) B6.shieldM.visible = false; } { const wi = $('warInfo'); if (wi) wi.style.display = B === B6 ? 'block' : 'none'; } B5.root.visible = B === B5; B1.root.visible = B === B1; if (typeof B2 !== 'undefined') B2.root.visible = B === B2; if (typeof B3 !== 'undefined') B3.root.visible = B === B3; if (typeof B4 !== 'undefined') { JM.root.visible = GM.root.visible = B === B4; }
+  setArena(G.boss); buildHud(); if (G.boss >= 2 && G.boss < 5) buildRocks(); else clearRocks();
 }
 buildHud();
 const setBar = (id, f) => { $(id).firstElementChild.style.transform = 'scaleX(' + clamp(f, 0, 1) + ')'; };
@@ -4950,17 +5597,17 @@ function updateTouchLabels() {
 let shotPause = false;
 function showHud(on) { shotPause = false; document.body.classList.remove('shot'); $('quitBtn').hidden = !on; $('pauseBtn').hidden = !on || (MP.on && !MP.ai); $('pauseBtn').classList.remove('on'); for (const id of ['bossbar', 'player']) $(id).hidden = !on; $('cross').style.display = on ? '' : 'none'; if (!on) { $('lock').style.display = $('lockl').style.display = 'none'; setWarn(''); } }
 function resetGame() {
-  for (const b of [B1, B2, B3, B4, B5]) b.slowT = 0; F4.jet.slowT = 0; pl.pOn = false; pl.pCd = 0; pl.pCh = 0; pl.ultDash = false; GA.t = 0; GA.hold = 0; GA.auto = false; WK.on = false; AIU.wk = 0; WK.used = false; WK.tap = 0; SP.used = false; SP.hold = 0; spearEnd(); SH.on = false; SH.used = false; SH.t = 0; SH.over = 0; SH.warned = false; SH.tap = 0; GA.used = false; GA.dk = 0; GA.flash = 0; for (const s of shots) if (s.lt) scene.remove(s.lt);
+  for (const b of [B1, B2, B3, B4, B5, B6]) b.slowT = 0; F4.jet.slowT = 0; pl.pOn = false; pl.pCd = 0; pl.pCh = 0; pl.ultDash = false; GA.t = 0; GA.hold = 0; GA.auto = false; WK.on = false; AIU.wk = 0; WK.used = false; WK.tap = 0; SP.used = false; SP.hold = 0; spearEnd(); SH.on = false; SH.used = false; SH.t = 0; SH.over = 0; SH.warned = false; SH.tap = 0; GA.used = false; GA.dk = 0; GA.flash = 0; for (const s of shots) if (s.lt) scene.remove(s.lt);
   autoLock.fire = autoLock.shield = false; syncLock();
   pl.char = G.char; applyChar();
   Object.assign(pl, { hp: pl.maxHp, sh: pl.shMax, shState: 'ready', shTimer: 0, shHit: 0, shFlash: 0, en: 100, k: 0, kTarget: 0, transCd: 0, fireCd: 0, dashT: 0, invuln: 0, meleeT: 0, meleeCd: 0, vy: 0, boosting: false, boostLock: false, alive: true, stun: 0, hstun: 0, yaw: 0, aimYaw: 0, mode: 'tank', rockets: 0, rocketT: 0, lean: 0, roll: 0, dashVy: 0, heat: 0, ohT: 0, slowT: 0, parT: 0, dashCd: 0, burst: false });
   pl.pos.set(B.start.x, 0, B.start.z); pl.vel.set(0, 0, 0); pl.root.visible = true; saberPivot.visible = false;
-  for (const b of [B1, B2, B3, B4, B5]) { if (b.atk && b.atk.cancel) { try { b.atk.cancel(); } catch (_) { } } b.atk = null; }
+  for (const b of [B1, B2, B3, B4, B5, B6]) { if (b.atk && b.atk.cancel) { try { b.atk.cancel(); } catch (_) { } } b.atk = null; }
   cleanFx(); setWarn('');
   B.reset(); mpAfterReset();
-  for (const b of [B1, B2, B3, B4, B5]) for (const k in b.parts) b.parts[k].markT = 0;
+  for (const b of [B1, B2, B3, B4, B5, B6]) for (const k in b.parts) b.parts[k].markT = 0;
   clearProjectiles(); hideTele(); for (const s of shots.slice()) removeShot(s, shots);
-  G.camYaw = B.start.yaw; G.target = B.keys.includes('core') ? 'core' : B.keys[B.keys.length - 1]; G.lockOn = true; G.jam = false; G.time = 0; G.intro = 3.6; G.hitT = 0; G.camFront = false; G.camFA = 0; { const tv = document.getElementById('t-view'); if (tv) tv.classList.remove('lock'); }
+  G.camYaw = B.start.yaw; G.target = B.keys.includes('core') ? 'core' : B.keys[B.keys.length - 1]; G.lockOn = G.boss !== 6; G.jam = false; G.time = 0; G.intro = 3.6; G.hitT = 0; G.camFront = false; G.camFA = 0; { const tv = document.getElementById('t-view'); if (tv) tv.classList.remove('lock'); }
   camPosS.set(B.start.x, 8, B.start.z - 18); camLookS.set(B.pos.x, 14, B.pos.z);
 }
 function startGame() {
@@ -4979,7 +5626,8 @@ function endGame(win) {
   if (win && G.boss === 2) { try { localStorage.setItem('tb_u3', '1'); } catch (_) { } unlocked3 = true; syncPick(); }
   if (win && G.boss === 3) { try { localStorage.setItem('tb_u4', '1'); } catch (_) { } unlocked4 = true; syncPick(); }
   if (win && G.boss === 4) { try { localStorage.setItem('tb_u5', '1'); } catch (_) { } unlocked5 = true; syncPick(); }
-  $('nextBtn').hidden = !(win && G.boss < 5); $('nextBtn').textContent = 'Đấu Boss ' + (G.boss + 1);
+  if (win && G.boss === 5) { try { localStorage.setItem('tb_u6', '1'); } catch (_) { } unlocked6 = true; syncPick(); }
+  $('nextBtn').hidden = !(win && G.boss < 6); $('nextBtn').textContent = G.boss === 5 ? 'Đến Warzone' : 'Đấu Boss ' + (G.boss + 1);
   $('endt').textContent = win ? 'Chiến thắng' : 'Thất bại';
   $('stats').textContent = win ? 'Thời gian ' + m + ':' + s + '  ·  Giáp còn ' + Math.ceil(pl.hp) + '/' + pl.maxHp
     : 'Kẻ địch còn ' + Math.ceil(B.parts.core.hp / B.parts.core.max * 100) + (G.boss >= 4 ? '% máu' : '% lõi') + '  ·  Cầm cự ' + m + ':' + s;
@@ -4994,7 +5642,7 @@ function setPaused(on) {
 $('startBtn').addEventListener('click', () => { if (MP.room) mpStartClick(); else startGame(); });
 $('againBtn').addEventListener('click', startGame);
 $('homeBtn').addEventListener('click', () => { clearMsgs(); setBoss(G.boss); resetGame(); G.state = 'menu'; $('end').hidden = true; $('menu').hidden = false; showHud(false); if (MP.room) mpBackToLobby(); });
-$('nextBtn').addEventListener('click', () => { G.boss = Math.min(5, G.boss + 1); syncPick(); startGame(); });
+$('nextBtn').addEventListener('click', () => { G.boss = Math.min(6, G.boss + 1); syncPick(); startGame(); });
 $('resumeBtn').addEventListener('click', () => setPaused(false));
 let quitPaused = false;
 function quitAsk() {
@@ -5036,12 +5684,12 @@ $('quitNo').addEventListener('click', () => { $('quitDlg').hidden = true; if (qu
 $('codeBtn').addEventListener('click', () => {
   if (MP.room) return;
   const v =$('codeIn').value.trim().toLowerCase();
-  if (v === 'titanmatrix') { unlocked2 = unlocked3 = unlocked4 = unlocked5 = true; try { localStorage.setItem('tb_u5', '1'); localStorage.setItem('tb_u2', '1'); localStorage.setItem('tb_u3', '1'); localStorage.setItem('tb_u4', '1'); } catch (_) { } try { skinUnlockAll(); } catch (_) { } syncPick(); $('codeMsg').textContent = 'Đã mở khóa Boss 2, 3, 4, 5 và mọi skin'; $('codeMsg').style.color = '#6dff9a'; }
+  if (v === 'titanmatrix') { unlocked2 = unlocked3 = unlocked4 = unlocked5 = unlocked6 = true; try { localStorage.setItem('tb_u6', '1'); localStorage.setItem('tb_u5', '1'); localStorage.setItem('tb_u2', '1'); localStorage.setItem('tb_u3', '1'); localStorage.setItem('tb_u4', '1'); } catch (_) { } try { skinUnlockAll(); } catch (_) { } syncPick(); $('codeMsg').textContent = 'Đã mở khóa Boss 2, 3, 4, 5, Warzone và mọi skin'; $('codeMsg').style.color = '#6dff9a'; }
   else { $('codeMsg').textContent = 'Mã không đúng'; $('codeMsg').style.color = '#ff6a5d'; }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !(MP.on && !MP.ai)) setPaused(true); });
 
-/* tia điện nhỏ quanh Xe tăng khi ≤15% máu (đỏ; map Rồng: xanh dương) */
+/* tia điện nhỏ quanh Xe tăng khi ≤25% máu (đỏ; map Rồng: xanh dương) */
 const ULT_ARCS = [];
 for (let i = 0; i < 3; i++) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(5 * 3), 3));
@@ -5064,6 +5712,49 @@ function updateUltFx(dt) {
     emit(x, y, z, rnd(-4, 4), rnd(0, 4), rnd(-4, 4), col, 0.25, 0);
   }
 }
+/* ===== Viền đen quanh vật thể chính (v1.2): vỏ đen phình nhẹ phía sau mỗi mảnh ===== */
+const OLH = new THREE.ShaderMaterial({
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uK: { value: 0.002 } }]), side: THREE.BackSide, fog: true,
+  vertexShader: ['attribute vec3 onrm;', 'uniform float uK;', '#include <fog_pars_vertex>', 'void main(){', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);', 'vec3 n = normalize(normalMatrix * onrm);', 'float d = max(-mvPosition.z, 1.0);', 'mvPosition.xyz += n * clamp(d * uK, 0.03, 0.9);', 'gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n'),
+  fragmentShader: ['#include <fog_pars_fragment>', 'void main(){', 'gl_FragColor = vec4(0.015, 0.015, 0.02, 1.0);', '#include <fog_fragment>', '}'].join('\n')
+});
+const OLG = new Map(), OLL = []; let OLON = true; try { OLON = localStorage.getItem('tb_ol') !== '0'; } catch (_) { }
+function outGeo(src) { /* bản sao hình khối với pháp tuyến làm mượt (gộp theo vị trí) để viền không bị hở ở cạnh */
+  let g = OLG.get(src.uuid); if (g) return g; g = src.clone(); const pos = g.attributes.position, nor = g.attributes.normal, acc = new Map();
+  const key = i => Math.round(pos.getX(i) * 1000) + ',' + Math.round(pos.getY(i) * 1000) + ',' + Math.round(pos.getZ(i) * 1000);
+  for (let i = 0; i < pos.count; i++) { const k = key(i); let a = acc.get(k); if (!a) { a = [0, 0, 0]; acc.set(k, a); } a[0] += nor.getX(i); a[1] += nor.getY(i); a[2] += nor.getZ(i); }
+  const arr = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; arr[i * 3] = a[0] / l; arr[i * 3 + 1] = a[1] / l; arr[i * 3 + 2] = a[2] / l; }
+  g.setAttribute('onrm', new THREE.BufferAttribute(arr, 3)); OLG.set(src.uuid, g); return g;
+}
+function outlineRoot(root) {
+  const list = []; root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.olh && !o.userData.noOL) list.push(o); });
+  for (const o of list) {
+    const m = o.material, g = o.geometry;
+    if (!m || Array.isArray(m) || m.transparent || m.depthWrite === false || m.blending !== THREE.NormalBlending || m.wireframe || !g || !g.attributes || !g.attributes.normal || g.type === 'PlaneGeometry' || g.type === 'RingGeometry' || g.type === 'CircleGeometry') continue;
+    const h = new THREE.Mesh(outGeo(g), OLH); h.userData.olh = true; h.userData.root = root; h.visible = OLON; h.frustumCulled = o.frustumCulled; o.add(h); OLL.push(h);
+  }
+}
+function setOutline(on) { OLON = on; for (const h of OLL) h.visible = on && h.userData.root.userData.olOn !== false; try { localStorage.setItem('tb_ol', on ? '1' : '0'); } catch (_) { } const b = $('olBtn'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); $('olSub').textContent = on ? 'Bật' : 'Tắt'; } }
+function olSet(root, on) { if (root.userData.olOn === on) return; root.userData.olOn = on; for (const h of OLL) if (h.userData.root === root) h.visible = on && OLON; } /* ẩn viền khi nhân vật tàng hình */
+for (const r of [pl.root, ghostG, B1.root, B2.root, B3.root, JM.root, GM.root, C5.f[0].mesh, C5.f[1].mesh, C5.n.mesh, B6.root, arenas[6].userData.tower, AL2.g, ...WAR_ROOTS]) if (r) outlineRoot(r);
+$('olBtn').addEventListener('click', () => setOutline(!OLON)); setOutline(OLON);
+/* ===== Đổ bóng hoạt hình (v1.3): ánh sáng trực tiếp chia 3 nấc (0,85 / 0,5 / 0,2), ánh sáng nền giữ mượt nên không tối hơn ===== */
+const TOON = { value: 1 }, TOON_RE = /float dotNL = saturate\(\s*dot\(\s*geometry\.normal,\s*directLight\.direction\s*\)\s*\);/;
+function toonify(m) {
+  if (!m || !m.isMeshStandardMaterial || m.userData.toon) return; m.userData.toon = true; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = function (sh) {
+    if (prev) prev.apply(this, arguments); sh.uniforms.uToon = TOON; const chunk = THREE.ShaderChunk.lights_physical_pars_fragment; if (!TOON_RE.test(chunk)) return;
+    sh.fragmentShader = 'uniform float uToon;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', chunk.replace(TOON_RE, a => a + ' dotNL = mix(dotNL, dotNL > 0.5 ? 0.85 : dotNL > 0.2 ? 0.5 : dotNL > 0.0 ? 0.2 : 0.0, uToon);'));
+  };
+  m.needsUpdate = true;
+}
+for (const r of [pl.root, ghostG, B1.root, B2.root, B3.root, JM.root, GM.root, C5.f[0].mesh, C5.f[1].mesh, C5.n.mesh, B6.root, arenas[6].userData.tower, AL2.g, ...WAR_ROOTS]) if (r) r.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && !o.userData.olh) toonify(o.material); });
+for (const k in M) toonify(M[k]); for (const k in ART) toonify(ART[k]); for (const m of CR.mats) toonify(m); toonify(SIL1); toonify(SIL2); toonify(SILD);
+{ const _cm = camoMat; camoMat = function (n, v) { const m = _cm(n, v); toonify(m); return m; }; }
+let TOONON = true; try { TOONON = localStorage.getItem('tb_toon') !== '0'; } catch (_) { }
+function setToon(on) { TOONON = on; TOON.value = on ? 1 : 0; try { localStorage.setItem('tb_toon', on ? '1' : '0'); } catch (_) { } const b = $('toonBtn'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); $('toonSub').textContent = on ? 'Bật' : 'Tắt'; } }
+$('toonBtn').addEventListener('click', () => setToon(!TOONON)); setToon(TOONON);
 let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
@@ -5073,7 +5764,7 @@ function loop(now) {
   if (run) {
     G.time += dt; if (G.intro > 0) G.intro -= dt;
     readInput(dt);
-    updatePlayer(dt); updateBoss(dt); updateShots(dt); updateEproj(dt); if (MP.on) mpTick(dt); sfxTick(dt);
+    updatePlayer(dt); updateBoss(dt); if (G.boss === 6) warTick(dt); aiBars(); updateShots(dt); updateEproj(dt); if (MP.on) mpTick(dt); sfxTick(dt);
   } else if (G.state === 'menu' || G.state === 'over') {
     G.time += dt; B.refresh(); B.idle(dt);
     if (G.state === 'menu') { const a = G.time * 0.12; camera.position.set(Math.sin(a) * 78, 22, Math.cos(a) * 78); camera.lookAt(0, 19, 0); }
@@ -5081,7 +5772,7 @@ function loop(now) {
   if (G.state !== 'paused') { updateFlat(dt); updateFx(dt); updateParticles(dt); updateUltFx(dt); updateGaussFx(dt); spearTick(dt); }
   if (run) { updateCamera(dt); updateHud(dt); if (isTouch) updateTouchLabels(); }
   clearInput();
-  renderer.render(scene, camera); olRender(dt);
+  OLH.uniforms.uK.value = window.OLK || 0.002; renderer.render(scene, camera); olRender(dt);
 }
 refreshPP();
 requestAnimationFrame(loop);
