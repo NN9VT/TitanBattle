@@ -195,7 +195,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v3.4</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v3.7</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -3329,7 +3329,7 @@ function comShow(c, k, mine) {
 function comSend(c) {
   if (!pl.alive && MP.revUsed[MP.me] >= 1) return;
   if (!MP.on || G.state !== 'playing' || comS.cd > 0) return; comS.cd = 1.2;
-  const k = c === 'foc' ? comPickPart() : undefined; const o = { t: 'c', c }; if (k) o.k = k; mpSend(o); comShow(c, k, true); comOpen(false); if (MP.ai) aiCommand(c, k);
+  const k = c === 'foc' ? comPickPart() : undefined; const o = { t: 'c', c }; if (k) o.k = k; mpSend(o); comShow(c, k, true); comOpen(false); cenCommand(c, k); if (MP.ai) aiCommand(c, k);
 }
 function comRecv(e) { if (MP.on && G.state === 'playing') comShow(e.c, e.k, false); }
 function comOpen(on) { comS.open = on && MP.on && G.state === 'playing' && !(!pl.alive && MP.revUsed[MP.me] >= 1); $('comWheel').hidden = !comS.open; }
@@ -4433,6 +4433,7 @@ B6.pool = (key, dmg, pos) => {
 };
 B6.refresh = () => { };
 B6.bodyTest = () => false;
+const K6 = 1.6; /* Commander đứng dậy to gấp 1,6 lần */
 B6.idle = dt => { if (B6.up) { B6.root.visible = false; B6.mech.visible = true; return; } B6.root.visible = true; B6.ring.rotation.z += dt * 0.6; B6.root.scale.set(1, 1, 1); };
 B6.reset = function () {
   warReset(); WR.pT = 0; WR.aiT = 0; WR.aiDown = false; WR.hudT = 0; WR.ult.t = 0; WR.ult.run = false; WR.ult.tk = false; WR.ai.t = 0; WR.ai.run = false; MP.revUsed = { h: 1, g: 1 }; AL2.ch = CHARS.find(c => c !== G.char && c !== AI.ch) || 'heli'; AL2.alive = false; AL2.rt = 0; a2Spawn(); { const w = $('warHud'); if (w) w.textContent = ''; }
@@ -4444,12 +4445,12 @@ B6.reset = function () {
 B6.hintT = -9;
 B6.onDie = () => { for (let i = 0; i < 4; i++) explode(V3(rnd(-12, 12), rnd(4, 30), B6.pos.z + rnd(-10, 10)), rnd(2, 4), 0xff8a30); shake(2); B6.ring.visible = false; };
 B6.update = dt => {
-  const c = B6.parts.core; c.flash = Math.max(0, c.flash - dt); c.r = B6.shieldOn ? 24 : B6.up ? 17 : 13; B6.shieldFlash = Math.max(0, B6.shieldFlash - dt);
+  const c = B6.parts.core; c.flash = Math.max(0, c.flash - dt); c.r = B6.shieldOn ? 24 : B6.up ? 17 * K6 : 13; B6.shieldFlash = Math.max(0, B6.shieldFlash - dt);
   if (B6.shieldM) { B6.shieldM.visible = B6.shieldOn && B6.alive; B6.shieldM.material.opacity = 0.14 + B6.shieldFlash * 1.4; B6.shieldM.rotation.y += dt * 0.3; }
   B6.eyeM.color.setHex(c.flash > 0 ? 0xffffff : 0xff3a2a);
   B6.ring.rotation.z += dt * 0.6;
   if (!B6.alive) {
-    B6.dying -= dt; (B6.up ? B6.mech : B6.root).scale.y = 0.12 + 0.88 * clamp(B6.dying / 5, 0, 1);
+    B6.dying -= dt; (B6.up ? B6.mech : B6.root).scale.y = (B6.up ? K6 : 1) * (0.12 + 0.88 * clamp(B6.dying / 5, 0, 1));
     if (Math.random() < dt * 10) explode(V3(rnd(-12, 12), rnd(2, 26), B6.pos.z + rnd(-10, 10)), rnd(1.2, 2.8), Math.random() < 0.3 ? 0xffffff : 0xff8a30);
     shake(0.3); if (B6.dying <= 0 && G.state === 'playing') { G.state = 'ending'; setTimeout(() => endGame(true), 1300); }
   }
@@ -4530,7 +4531,7 @@ function a2Tick(dt) {
   if (AL2.dsh > 0) { AL2.dsh -= dt; AL2.pos.x += Math.sin(AL2.da) * 70 * dt; AL2.pos.z += Math.cos(AL2.da) * 70 * dt; }
   if (AL2.ud > 0) { AL2.ud -= dt; AL2.pos.x += Math.sin(AL2.yaw) * 130 * dt; AL2.pos.z += Math.cos(AL2.yaw) * 130 * dt; for (const c of CR.list) { if (c.team !== 1 || c.dead || AL2.uh[c.id]) continue; const q = c.big ? c.r : CT[c.type].r; if (Math.hypot(c.x - AL2.pos.x, c.z - AL2.pos.z) < q + 4.5) { AL2.uh[c.id] = 1; creepDmg(c, 50); } } }
   let tg = null, bd = (S.rng * 1.15) ** 2; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - AL2.pos.x, dz = o.z - AL2.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; tg = o; } }
-  if (!tg && B6.alive && !B6.shieldOn) { const cd = Math.hypot(B6.pos.x - AL2.pos.x, B6.pos.z - AL2.pos.z) - (B6.up ? 18 : 12); if (cd < S.rng * 1.15) tg = { x: 0, z: B6.pos.z, y: B6.up ? 26 : 14, cmd: true, off: B6.up ? 18 : 12 }; }
+  if (!tg && B6.alive && !B6.shieldOn) { const cd = Math.hypot(B6.pos.x - AL2.pos.x, B6.pos.z - AL2.pos.z) - (B6.up ? 18 * K6 : 12); if (cd < S.rng * 1.15) tg = { x: 0, z: B6.pos.z, y: B6.up ? 26 * K6 : 14, cmd: true, off: B6.up ? 18 * K6 : 12 }; }
   let gx, gz, sp = S.spd * (AL2.sup > 0 ? 1.3 : 1);
   if (mode === 'def') { gx = AL2.lane * 0.5; gz = -(WZ.bz - 110); }
   else if (mode === 'fol') { gx = pl.pos.x - 12; gz = pl.pos.z - 8; }
@@ -4554,11 +4555,11 @@ function a2Tick(dt) {
 function aiProxy() { B6.aiCmd = false;
   const p = B6.pp.ai;
   if (AI.mode === 'foc' && AI.focus) { /* lệnh Tập trung theo mục tiêu người chơi đã khóa */
-    if (AI.focus === 'core' && B6.alive) { p.set(0, B6.up ? 30 : 17, B6.pos.z); B6.aiCmd = !B6.shieldOn; return; }
+    if (AI.focus === 'core' && B6.alive) { p.set(0, B6.up ? 30 * K6 : 17, B6.pos.z); B6.aiCmd = !B6.shieldOn; return; }
     if (AI.focus === 'lk') { const f = AI.focusRef; if (f && !f.dead) { p.set(f.x, f.y + (f.h || 8) * 0.6, f.z); return; } }
   } let best = null, bd = 110 * 110;
   for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - gh.pos.x, dz = o.z - gh.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = o; } }
-  if (best) p.set(best.x, best.y + 1.5, best.z); else { let g2 = null, gd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || !o.big || o.kind === 'pil' && WB.pil <= 0) continue; const d = (o.x - gh.pos.x) ** 2 + (o.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = o; } } if (B6.alive && !B6.shieldOn) { const d = (0 - gh.pos.x) ** 2 + (B6.pos.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = { x: 0, z: B6.pos.z, y: 0, h: B6.up ? 50 : 30, cmd: true }; } }
+  if (best) p.set(best.x, best.y + 1.5, best.z); else { let g2 = null, gd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || !o.big || o.kind === 'pil' && WB.pil <= 0) continue; const d = (o.x - gh.pos.x) ** 2 + (o.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = o; } } if (B6.alive && !B6.shieldOn) { const d = (0 - gh.pos.x) ** 2 + (B6.pos.z - gh.pos.z) ** 2; if (d < gd) { gd = d; g2 = { x: 0, z: B6.pos.z, y: 0, h: B6.up ? 50 * K6 : 30, cmd: true }; } }
     B6.aiCmd = !!(g2 && g2.cmd && gd < 200 * 200);
     if (g2 && gd < 200 * 200) p.set(g2.x, g2.y + (g2.h || 8) * 0.6, g2.z); else p.set(gh.pos.x, gh.pos.y + 6, clamp(gh.pos.z + 120, -(WZ.bz - 60), WZ.bz - 150)); }
 }
@@ -4590,8 +4591,8 @@ function warAllies(dt) {
 /* ---- Bước 4: General địch + Trụ năng lượng (khiên Commander) ---- */
 const GDEF = {
   gdef: { name: 'GENERAL GIÁP', hp: 2500, spd: 30, r: 4.5, h: 12, arm: 0.7 },
-  gart: { name: 'GENERAL PHÁO', hp: 1000, spd: 14, r: 4, h: 11, arm: 1 },
-  gair: { name: 'GENERAL BAY', hp: 800, spd: 50, r: 4, h: 6, arm: 1 },
+  gart: { name: 'GENERAL PHÁO', hp: 1000, spd: 3.5, r: 4, h: 11, arm: 1 },
+  gair: { name: 'GENERAL BAY', hp: 800, spd: 60, r: 4, h: 6, arm: 1 },
   gheal: { name: 'GENERAL HỒI', hp: 1000, spd: 18, r: 4, h: 11, arm: 1 },
 };
 const PIL_POS = [[-70, 150], [80, 330], [-30, 500]];
@@ -4638,6 +4639,49 @@ WBM.tow = { root: arenas[6].userData.tower, bar: mkWBar() };
 { const lg = new THREE.BoxGeometry(1, 1, 1); lg.translate(0, 0, 0.5); const ls = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.6, depthWrite: false })); ls.visible = false; ls.frustumCulled = false; scene.add(ls); WBM.tow.laser = ls;
   const rg = new THREE.Mesh(new THREE.RingGeometry(53.5, 55, 64), new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.4; WBM.tow.root.add(rg); }
 const CM = { t: 6 };
+const CEN = { mode: 'atk', focus: null, ref: null };
+WBM.cen = { root: makeNascar(), bar: mkWBar() }; WBM.cen.root.scale.setScalar(1.15); WBM.cen.root.visible = false; scene.add(WBM.cen.root); WAR_ROOTS.push(WBM.cen.root);
+function cenSpawn() {
+  if (CR.list.some(o => o.kind === 'cen')) return; const m = WBM.cen; m.root.visible = true;
+  CR.list.push({ big: true, kind: 'cen', type: 'cen', team: 0, id: 'c0', name: 'CENTURION', x: 25, z: -(WZ.bz - 55), y: 0, r: 5, h: 5, hp: 1800, max: 1800, arm: 1, spd: 26, dead: false, rs: 0, cd: 0, tt: 0, yaw: 0, flash: 0, tg: null, root: m.root, bar: m.bar });
+  burst(V3(25, 3, -(WZ.bz - 55)), 30, 14, 0x7af0ff, 0.6, 3); flatRing(25, -(WZ.bz - 55), 2, 18, 0x7af0ff, 0.6, 3);
+}
+function cenRespawn(c) { c.dead = false; c.hp = c.max; c.x = rnd(10, 40); c.z = -(WZ.bz - 55); c.tg = null; c.root.visible = true; burst(V3(c.x, 3, c.z), 30, 14, 0x7af0ff, 0.6, 3); flatRing(c.x, c.z, 2, 18, 0x7af0ff, 0.6, 3); }
+function cenCommand(c, k) { if (G.boss !== 6) return; const m = { all: 'atk', ret: 'def', ast: 'chg', foc: 'foc', cau: 'cau', fol: 'fol' }[c]; if (!m) return; CEN.mode = m; CEN.focus = (m === 'foc' && k && G.lockOn) ? k : null; CEN.ref = k === 'lk' ? B6.lkRef : null; }
+function cenTick(c, dt) { /* Centurion phe ta nghe lệnh người chơi */
+  const md = CEN.mode, tw = CR.list.find(o => o.kind === 'tow'), hx = tw ? tw.x : 0, hz = tw ? tw.z + 45 : -(WZ.bz - 45);
+  c.cd -= dt; c.tt -= dt; const RNG = 75;
+  if (c.tg && (c.tg === 'k' ? (B6.shieldOn || !B6.alive) : c.tg.dead)) c.tg = null;
+  if (c.tt <= 0) {
+    c.tt = 0.4; const sight = md === 'chg' ? 230 : md === 'def' ? 140 : md === 'cau' ? 95 : 170, cx = md === 'def' ? hx : md === 'fol' || md === 'cau' ? pl.pos.x : c.x, cz = md === 'def' ? hz : md === 'fol' || md === 'cau' ? pl.pos.z : c.z;
+    let best = null, bd = sight * sight;
+    if (md === 'foc' && CEN.focus === 'lk' && CEN.ref && !CEN.ref.dead) best = CEN.ref;
+    else if (md === 'foc' && CEN.focus === 'core' && B6.alive && !B6.shieldOn) best = 'k';
+    else {
+      for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const d = (o.x - cx) ** 2 + (o.z - cz) ** 2; if (d < bd) { bd = d; best = o; } }
+      if (B6.alive && !B6.shieldOn) { const d = (0 - cx) ** 2 + (B6.pos.z - cz) ** 2; if (d < bd) best = 'k'; }
+    }
+    c.tg = best;
+  }
+  let gx = c.x, gz = c.z, go = false, want = c.yaw, sp = c.spd * (md === 'chg' ? 1.15 : 1);
+  if (c.tg) {
+    const T = c.tg === 'k' ? { x: 0, z: B6.pos.z, y: B6.up ? 24 * K6 : 12, r: B6.up ? 18 * K6 : 12 } : { x: c.tg.x, z: c.tg.z, y: c.tg.y, r: c.tg.r || 1 }, dx = T.x - c.x, dz = T.z - c.z, d = Math.hypot(dx, dz) || 1, ed = d - T.r; want = Math.atan2(dx, dz);
+    if (ed > RNG * 0.75) { gx = T.x; gz = T.z; go = true; }
+    if (ed <= RNG && c.cd <= 0) {
+      c.cd = 1.1; const ey = 3.5, ty = (T.y || 0) + 3, d3 = Math.hypot(dx, ty - ey, dz) || 1, v = 120;
+      emit(c.x, ey, c.z, dx / d3 * v, (ty - ey) / d3 * v, dz / d3 * v, 0x7af0ff, clamp(d3 / v, 0.05, 0.5), 0);
+      if (c.tg === 'k') B6.aiHit(26, c.x, c.z); else creepDmg(c.tg, 34);
+    }
+  } else if (md === 'fol' || md === 'cau') { const dx = pl.pos.x - c.x, dz = pl.pos.z - c.z, d = Math.hypot(dx, dz), keep = md === 'cau' ? 40 : 18; if (d > keep) { gx = pl.pos.x; gz = pl.pos.z; go = true; } }
+  else if (md === 'def') { if (Math.hypot(hx - c.x, hz - c.z) > 12) { gx = hx; gz = hz; go = true; } }
+  else { /* tấn công / xung phong / tập trung: tiến lên phía địch */
+    let best = null, bd = 1e12; for (const o of CR.list) { if (o.team !== 1 || o.dead || o.kind !== 'pil') continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd) { bd = d; best = o; } }
+    if (best) { gx = best.x; gz = best.z; } else { gx = 0; gz = B6.pos.z; } const d = Math.hypot(gx - c.x, gz - c.z); if (d > RNG * 0.7) go = true; if (go) want = Math.atan2(gx - c.x, gz - c.z);
+  }
+  if (go) { const dx = gx - c.x, dz = gz - c.z, d = Math.hypot(dx, dz) || 1; c.x += dx / d * sp * dt; c.z += dz / d * sp * dt; if (!c.tg) want = Math.atan2(dx, dz); }
+  wzPush(c, 0, 5, false); c.x = clamp(c.x, -(WZ.HX - 8), WZ.HX - 8); c.z = clamp(c.z, -(WZ.HZ - 8), WZ.HZ - 8);
+  c.yaw += angDiff(c.yaw, want) * Math.min(1, dt * 6); c.root.position.set(c.x, 0, c.z); c.root.rotation.y = c.yaw;
+}
 GEN_SPEC.forEach((sp, i) => { WBM['gen' + i] = { root: genModel(sp[0]), bar: mkWBar() }; });
 B6.shieldM = new THREE.Mesh(new THREE.SphereGeometry(24, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); B6.shieldM.position.y = 17; B6.root.add(B6.shieldM); B6.shieldOn = true; B6.shieldFlash = 0;
 { /* Commander đứng dậy thành robot khổng lồ (dựng từ các khối của bản ngồi) */
@@ -4654,7 +4698,7 @@ B6.shieldM = new THREE.Mesh(new THREE.SphereGeometry(24, 24, 16), new THREE.Mesh
   R.visible = false; scene.add(R); WAR_ROOTS.push(R); B6.mech = R; B6.up = false; B6.st = 'seat'; B6.gt = 0; B6.ft = 3; B6.sc = 3;
 }
 B6.standStart = () => {
-  B6.up = true; B6.st = 'rise'; B6.riseT = 4.5; B6.root.visible = false; B6.ring.visible = false; B6.mech.visible = true; B6.mech.position.set(0, 0, B6.pos.z); B6.mech.scale.set(1, 0.5, 1); B6.ft = 3; B6.sc = 3; B6.pp.core.set(0, 24, B6.pos.z);
+  B6.up = true; B6.st = 'rise'; B6.riseT = 4.5; B6.root.visible = false; B6.ring.visible = false; B6.mech.visible = true; B6.mech.position.set(0, 0, B6.pos.z); B6.mech.scale.set(K6, 0.5 * K6, K6); B6.ft = 3; B6.sc = 3; B6.pp.core.set(0, 24 * K6, B6.pos.z);
   for (const o of CR.list) if (o.big && o.team === 1 && o.kind !== 'pil') { o.ox = rnd(-25, 25); o.oz = rnd(5, 30); }
   flatRing(0, B6.pos.z, 2, 40, 0xff5a30, 0.8, 3); shake(1.2);
 };
@@ -4662,9 +4706,9 @@ function cmdWalk(dt) { /* Commander địch đi bộ về tháp phe ta và tấn
   if (!B6.up || !B6.alive) return; const M = B6.mech; B6.gt += dt;
   for (const o of CR.list) if (o.big && o.team === 1 && o.kind !== 'pil' && o.ox !== undefined) { o.hx = o.ox; o.hz = clamp(B6.pos.z + o.oz, -(WZ.HZ - 10), WZ.HZ - 10); }
   if (B6.st === 'rise') {
-    B6.riseT -= dt; const k = clamp(1 - B6.riseT / 4.5, 0, 1); M.scale.y = 0.5 + 0.5 * k * k * (3 - 2 * k); shake(0.12);
+    B6.riseT -= dt; const k = clamp(1 - B6.riseT / 4.5, 0, 1); M.scale.y = K6 * (0.5 + 0.5 * k * k * (3 - 2 * k)); shake(0.12);
     if (Math.random() < dt * 8) burst(V3(B6.pos.x + rnd(-16, 16), 1, B6.pos.z + rnd(-10, 10)), 6, 10, 0xb0a080, 0.6, 2);
-    if (B6.riseT <= 0) { B6.st = 'walk'; M.scale.set(1, 1, 1); }
+    if (B6.riseT <= 0) { B6.st = 'walk'; M.scale.set(K6, K6, K6); }
   } else {
     const stopZ = -WZ.bz + 52, walking = B6.pos.z > stopZ; B6.st = walking ? 'walk' : 'siege';
     if (walking) B6.pos.z = Math.max(stopZ, B6.pos.z - 6 * dt);
@@ -4672,15 +4716,15 @@ function cmdWalk(dt) { /* Commander địch đi bộ về tháp phe ta và tấn
     if (walking) { const ph = Math.floor(B6.gt * 2.2 / Math.PI); if (ph !== B6.ph) { B6.ph = ph; if (Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) < 140) shake(0.3); burst(V3(rnd(-8, 8), 0.5, B6.pos.z - 4), 6, 8, 0xb0a080, 0.5, 2); } }
     const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (T) {
       const dz = B6.pos.z - T.z; B6.ft -= dt; B6.sc -= dt;
-      if (dz < 110 && B6.ft <= 0) { B6.ft = 2.5; for (const sx of [-15.5, 15.5]) emit(sx, 41, B6.pos.z - 10, 0, (30 - 41) / Math.max(dz, 20) * 140, -140, 0xff8a1e, clamp(dz / 140, 0.1, 0.8), 0); creepDmg(T, 70); burst(V3(0, 30, T.z), 12, 14, 0xff8a1e, 0.5, 2); }
-      if (dz < 70 && B6.sc <= 0) { B6.sc = 4; flatRing(0, B6.pos.z - 16, 2, 24, 0xff5a30, 0.6, 3); shake(0.6); bigAoE(0, B6.pos.z - 16, 22, 55, 14); creepDmg(T, 150); }
+      if (dz < 110 && B6.ft <= 0) { B6.ft = 2.5; for (const sx of [-15.5 * K6, 15.5 * K6]) emit(sx, 41 * K6, B6.pos.z - 10 * K6, 0, (30 - 41 * K6) / Math.max(dz, 20) * 140, -140, 0xff8a1e, clamp(dz / 140, 0.1, 0.8), 0); creepDmg(T, 70); burst(V3(0, 30, T.z), 12, 14, 0xff8a1e, 0.5, 2); }
+      if (dz < 70 && B6.sc <= 0) { B6.sc = 4; flatRing(0, B6.pos.z - 16 * K6, 2, 24, 0xff5a30, 0.6, 3); shake(0.6); bigAoE(0, B6.pos.z - 16 * K6, 22 * K6, 55, 14); creepDmg(T, 150); }
     }
   }
-  M.position.set(0, M.position.y, B6.pos.z); B6.pp.core.set(0, 30, B6.pos.z);
+  M.position.set(0, M.position.y, B6.pos.z); B6.pp.core.set(0, 30 * K6, B6.pos.z);
 }
 { const el = document.createElement('div'); el.id = 'warInfo'; el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top,0px)) + 56px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;color:#ffd24a;text-shadow:0 1px 3px #000;text-align:center;display:none;white-space:nowrap'; document.body.appendChild(el); }
 function bigReset() {
-  WB.pil = 3; WB.shells = []; B6.shieldOn = true; B6.shieldFlash = 0;
+  WB.pil = 3; WB.shells = []; B6.shieldOn = true; B6.shieldFlash = 0; CEN.mode = 'atk'; CEN.focus = null; CEN.ref = null; if (WBM.cen) { WBM.cen.root.visible = false; WBM.cen.bar.g.visible = false; }
   PIL_POS.forEach((p, i) => { const m = WBM['pil' + i]; m.root.visible = true; m.root.position.set(p[0], 0, p[1]); CR.list.push({ big: true, kind: 'pil', type: 'pil', team: 1, id: 'p' + i, x: p[0], z: p[1], y: 0, r: 4.5, h: 24, hp: 1800, max: 1800, arm: 1, dead: false, flash: 0, tg: null, root: m.root, bar: m.bar, laser: m.root.userData.laser, lc: 12 + i * 5, ls: 'idle', lT: 0, la: 0, ld: 0 }); m.root.userData.laser.visible = false; });
   { const m = WBM.tow; m.root.visible = true; CR.list.push({ big: true, kind: 'tow', type: 'tow', team: 0, id: 't0', name: 'THÁP CHỈ HUY', x: 0, z: -WZ.bz, y: 0, r: 11, h: 44, hp: 4000, max: 4000, arm: 1, dead: false, flash: 0, tg: null, tt: 0, cd: 1, root: m.root, bar: m.bar, laser: m.laser, lc: 7, ls: 'idle', lT: 0, la: 0, ld: 0, ldist: 100 }); m.laser.visible = false; }
   CM.t = 6;
@@ -4695,9 +4739,9 @@ function bigDmg(c, d) {
   if (c.laser) c.laser.visible = false;
   if (c.kind === 'tow') { say('THÁP CHỈ HUY ĐÃ SỤP', 'Căn cứ của bạn đã thất thủ', 2.6); for (let i = 0; i < 5; i++) explode(V3(rnd(-8, 8), rnd(4, 36), c.z + rnd(-8, 8)), rnd(2, 4), 0xff8a30); if (G.state === 'playing') { G.state = 'ending'; setTimeout(() => endGame(false), 2200); } return; }
   if (c.kind === 'pil') {
-    WB.pil--; if (WB.pil > 0) say('TRỤ NĂNG LƯỢNG ĐÃ PHÁ', 'Còn ' + WB.pil + '/3 trụ', 2.2);
+    WB.pil--; if (WB.pil === 2) cenSpawn(); if (WB.pil > 0) say('TRỤ NĂNG LƯỢNG ĐÃ PHÁ', 'Còn ' + WB.pil + '/3 trụ' + (WB.pil === 2 ? ' · Centurion tham chiến!' : ''), 2.2);
     else { B6.shieldOn = false; say('COMMANDER ĐỊCH ĐỨNG DẬY', 'Khiên đã tắt · nó tiến về tháp của bạn, hạ nó trước khi quá muộn!', 3.6); explode(V3(0, 17, WZ.bz), 6, 0xffe08a); B6.standStart(); }
-  } else { c.rs = B6.up ? 54 : 45; say(c.name + ' ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ địch sau ' + c.rs + ' giây', 2, true); }
+  } else if (c.kind === 'cen') { c.rs = 60; say('CENTURION ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ ta sau 60 giây', 2, true); } else { c.rs = B6.up ? 54 : 45; say(c.name + ' ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ địch sau ' + c.rs + ' giây', 2, true); }
 }
 function genRespawn(c) { c.dead = false; c.hp = c.max; c.x = B6.up ? rnd(-25, 25) : rnd(-30, 30); c.z = B6.up ? clamp(B6.pos.z + 25 + rnd(-10, 10), -(WZ.HZ - 10), WZ.HZ - 10) : WZ.bz - 50; c.y = c.kind === 'gair' ? 16 : 0; c.tg = null; c.st = 'idle'; c.root.visible = true; burst(V3(c.x, 3, c.z), 30, 14, 0xff8a1e, 0.6, 3); }
 function bigPick(c, sight) {
@@ -4726,8 +4770,9 @@ function bigAoE(x, z, r, d, yMax) {
 }
 function bigTick(c, dt) {
   c.flash = Math.max(0, c.flash - dt);
-  if (c.dead) { if (c.kind !== 'pil') { c.rs -= dt; if (c.rs <= 0) genRespawn(c); } return; }
+  if (c.dead) { if (c.kind !== 'pil') { c.rs -= dt; if (c.rs <= 0) { if (c.kind === 'cen') cenRespawn(c); else genRespawn(c); } } return; }
   if (c.kind === 'pil') { c.root.userData.crystal.rotation.y += dt * 1.5; pilLaser(c, dt); return; }
+  if (c.kind === 'cen') { cenTick(c, dt); return; }
   if (c.kind === 'tow') {
     c.cd -= dt; c.tt -= dt; if (c.tg && (c.tg.dead || Math.hypot(c.tg.x - c.x, c.tg.z - c.z) > 120)) c.tg = null;
     if (c.tt <= 0) { c.tt = 0.4; let bd = 110 * 110, best = null; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = o; } } c.tg = best; }
@@ -4742,29 +4787,30 @@ function bigTick(c, dt) {
   const k = c.kind;
   if (k === 'gdef') {
     if (c.tg) { if (dist > 10) { goX = tx; goZ = tz; mv = 1; } } else mv = d0 > 6 ? 1 : 0;
-    if (c.cd <= 0) { c.cd = 2.8; flatRing(c.x, c.z, 2, 21, 0xff5a30, 0.5, 3); shake(0.3); bigAoE(c.x, c.z, 19.5, 48); } /* luôn tự đập xuống đất mỗi 2,8 giây */
+    if (c.cd <= 0) { c.cd = 2.8; flatRing(c.x, c.z, 2, 21, 0xff5a30, 0.5, 3); shake(0.3); bigAoE(c.x, c.z, 19.5, 38.4); } /* luôn tự đập xuống đất mỗi 2,8 giây */
   } else if (k === 'gart') {
     if (c.tg) {
       if (dist > 235) { goX = tx; goZ = tz; mv = 1; } else if (dist < 100) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; }
-      if (dist <= 250 && c.cd <= 0) { c.cd = 3.2; WB.shells.push({ x: tx, z: tz, t: 1.5, rt: 0, r: 11, d: 68 }); }
+      if (dist <= 250 && c.cd <= 0) { c.cd = 3.2; WB.shells.push({ x: tx, z: tz, t: 1.5, rt: 0, r: 11, d: 54.4 }); }
     } else mv = d0 > 6 ? 1 : 0;
   } else if (k === 'gheal') {
-    if (c.tg) { if (dist > 60) { goX = tx; goZ = tz; mv = 1; } else if (dist < 30) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; }
-      if (dist < 75 && c.cd <= 0) { c.cd = 1.3; const ey = c.y + 8, d3 = Math.hypot(tx - c.x, ty + 1.5 - ey, tz - c.z) || 1; emit(c.x, ey, c.z, (tx - c.x) / d3 * 95, (ty + 1.5 - ey) / d3 * 95, (tz - c.z) / d3 * 95, 0x14a83c, clamp(d3 / 95, 0.05, 0.5), 0); if (Math.random() < 0.7) hitRef(c.tg, 14); }
+    if (c.tg) { if (dist < 75 && c.cd <= 0) { c.cd = 1.3; const ey = c.y + 8, d3 = Math.hypot(tx - c.x, ty + 1.5 - ey, tz - c.z) || 1; emit(c.x, ey, c.z, (tx - c.x) / d3 * 95, (ty + 1.5 - ey) / d3 * 95, (tz - c.z) / d3 * 95, 0x14a83c, clamp(d3 / 95, 0.05, 0.5), 0); if (Math.random() < 0.7) hitRef(c.tg, 11.2); }
       c.sm -= dt; if (c.sm <= 0 && CR.list.length < CR.lim * 2 - 6) { c.sm = 14; for (let i = 0; i < 3; i++) spawnCreep(1, 'inf', c.x + rnd(-6, 6), c.z + rnd(-6, 6)); burst(V3(c.x, 3, c.z), 20, 12, 0x7dff9a, 0.5, 2); }
-    } else mv = d0 > 6 ? 1 : 0;
-    c.ht -= dt; if (c.ht <= 0) { c.ht = 1; let n = 0; for (const o of CR.list) { if (o.team !== 1 || o.dead || o === c || o.hp >= o.max || Math.hypot(o.x - c.x, o.z - c.z) > 45) continue; o.hp = Math.min(o.max, o.hp + o.max * (o.kind === 'pil' ? 0.01 : o.big ? 0.04 : 0.12)); n++; } if (n) flatRing(c.x, c.z, 2, 20, 0x7dff9a, 0.6, 2); }
+    }
+    { /* bám theo General gần nhất */ let bf = null, bd2 = 1e12; for (const o of CR.list) { if (o === c || o.dead || o.team !== 1 || !o.big || o.kind === 'pil') continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd2) { bd2 = d; bf = o; } }
+      if (bf) { if (bd2 > 18 * 18) { goX = bf.x; goZ = bf.z; mv = 1; } else if (bd2 < 9 * 9) { goX = c.x - (bf.x - c.x); goZ = c.z - (bf.z - c.z); mv = 1; } if (!c.tg) want = Math.atan2(bf.x - c.x, bf.z - c.z); } else if (c.tg) { if (dist > 60) { goX = tx; goZ = tz; mv = 1; } else if (dist < 30) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; } } else mv = d0 > 6 ? 1 : 0; }
+    c.ht -= dt; if (c.ht <= 0) { c.ht = 1; let n = 0; for (const o of CR.list) { if (o.team !== 1 || o.dead || o === c || o.hp >= o.max || Math.hypot(o.x - c.x, o.z - c.z) > 100) continue; o.hp = Math.min(o.max, o.hp + o.max * (o.kind === 'pil' ? 0.01 : o.big ? 0.04 : 0.25)); n++; } if (n) flatRing(c.x, c.z, 2, 20, 0x7dff9a, 0.6, 2); }
   } else { /* gair: bổ nhào */
     if (c.st === 'dive') {
-      c.stT -= dt; const dx = c.lx - c.x, dz = c.lz - c.z, dd = Math.hypot(dx, dz) || 1, sp = 95 * dt; if (dd > sp) { c.x += dx / dd * sp; c.z += dz / dd * sp; } want = Math.atan2(dx, dz); c.y = Math.max(2.5, c.y - 40 * dt);
-      if (dd < 7 || c.stT <= 0) { flatRing(c.x, c.z, 2, 10, 0xff5a30, 0.45, 3); shake(0.3); bigAoE(c.x, c.z, 9, 52, 12); c.st = 'back'; c.stT = 1.6; c.cd = 4.5; }
+      c.stT -= dt; const dx = c.lx - c.x, dz = c.lz - c.z, dd = Math.hypot(dx, dz) || 1, sp = 118.75 * dt; if (dd > sp) { c.x += dx / dd * sp; c.z += dz / dd * sp; } want = Math.atan2(dx, dz); c.y = Math.max(2.5, c.y - 40 * dt);
+      if (dd < 7 || c.stT <= 0) { flatRing(c.x, c.z, 2, 10, 0xff5a30, 0.45, 3); shake(0.3); bigAoE(c.x, c.z, 9, 41.6, 12); c.st = 'back'; c.stT = 1.6; c.cd = 4.5; }
     } else if (c.st === 'back') { c.stT -= dt; c.y = Math.min(16, c.y + 18 * dt); goX = c.hx; goZ = c.hz; mv = 1; if (c.stT <= 0) c.st = 'idle'; }
     else {
       c.y += (16 - c.y) * Math.min(1, dt * 3);
       if (c.tg) { if (dist > 45) { goX = tx; goZ = tz; mv = 1; } if (c.cd <= 0 && dist < 110) { c.st = 'dive'; c.stT = 2; c.lx = tx; c.lz = tz; } } else mv = d0 > 6 ? 1 : 0;
     }
   }
-  if (mv && c.st !== 'dive') { const dx = goX - c.x, dz = goZ - c.z, dd = Math.hypot(dx, dz) || 1, sp = (k === 'gair' && c.st === 'back' ? 45 : c.spd) * dt; c.x += dx / dd * sp; c.z += dz / dd * sp; if (!c.tg) want = Math.atan2(dx, dz); }
+  if (mv && c.st !== 'dive') { const dx = goX - c.x, dz = goZ - c.z, dd = Math.hypot(dx, dz) || 1, sp = (k === 'gair' && c.st === 'back' ? 54 : c.spd) * dt; c.x += dx / dd * sp; c.z += dz / dd * sp; if (!c.tg) want = Math.atan2(dx, dz); }
   c.x = clamp(c.x, -(WZ.HX - 8), WZ.HX - 8); c.z = clamp(c.z, -(WZ.HZ - 8), WZ.HZ - 8);
   c.yaw += angDiff(c.yaw, want) * Math.min(1, dt * 5); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.yaw;
 }
@@ -4815,7 +4861,7 @@ function cmdTick(dt) { /* Commander địch bắn pháo vào mục tiêu trong t
   const t = bigPick({ x: 0, z: B6.pos.z }, 175); if (!t) { CM.t = 1; return; }
   CM.t = B6.shieldOn ? 6.5 : 4; const T = tgXYZ(t), tx = T.x, tz = T.z;
   for (let i = 0; i < 3; i++) WB.shells.push({ x: tx + rnd(-10, 10), z: tz + rnd(-10, 10), t: 1.6 + i * 0.25, rt: 0, r: 13, d: 70 });
-  burst(V3(0, B6.up ? 42 : 22, B6.pos.z - 6), 20, 14, 0xff6a30, 0.5, 1);
+  burst(V3(0, B6.up ? 42 * K6 : 22, B6.pos.z - 6), 20, 14, 0xff6a30, 0.5, 1);
 }
 function bigShells(dt) {
   for (let i = WB.shells.length - 1; i >= 0; i--) {
@@ -4877,7 +4923,7 @@ function wzObs() { /* vật cản theo đúng kích thước model: Trụ (tròn
     if (o.kind === 'pil') WZO.push({ x: o.x, z: o.z, r: 4, h: 25 });
     else if (o.kind === 'tow') WZO.push({ x: o.x, z: o.z, hx: 15, hz: 15, h: 36 });
     else if (o.team === 1) WZO.push({ x: o.x, z: o.z, r: o.r * 0.85, h: o.h, y: o.y, gen: 1 }); }
-  if (B6.alive) WZO.push(B6.up ? { x: 0, z: B6.pos.z, hx: 18, hz: 11, h: 54 } : { x: 0, z: WZ.bz, hx: 15, hz: 10, h: 42 });
+  if (B6.alive) WZO.push(B6.up ? { x: 0, z: B6.pos.z, hx: 18 * K6, hz: 11 * K6, h: 54 * K6 } : { x: 0, z: WZ.bz, hx: 15, hz: 10, h: 42 });
 }
 function wzPush(p, y, ex, mech) {
   for (const o of WZO) {
@@ -4904,9 +4950,9 @@ function aiBars() { /* thanh máu trên đầu model AI */
   set(AIBAR.b, ok && G.boss === 6 && AL2.alive, AL2.pos.x, AL2.y + 8.5, AL2.pos.z, AL2.hp / AL2.max);
 }
 function lkTick() { /* chỉ khóa được General ở gần */
-  let b = null, bd = 132 * 132; for (const o of CR.list) { if (o.team !== 1 || o.dead || o.kind === 'pil' || o.kind === 'tow' || !o.big) continue; const d = (o.x - pl.pos.x) ** 2 + (o.z - pl.pos.z) ** 2; if (d < bd) { bd = d; b = o; } }
+  let b = null, bd = 170 * 170; for (const o of CR.list) { if (o.team !== 1 || o.dead || o.kind === 'pil' || o.kind === 'tow' || !o.big) continue; const d = (o.x - pl.pos.x) ** 2 + (o.z - pl.pos.z) ** 2; if (d < bd) { bd = d; b = o; } }
   B6.lkOk = !!b; B6.lkRef = b; B6.parts.lk.alive = !!b; if (b) { B6.pp.lk.set(b.x, b.y + (b.h || 8) * 0.55, b.z); B6.parts.lk.name = b.name || 'GENERAL'; }
-  B6.coreOk = B6.alive && Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) - (B6.up ? 18 : 12) < 137;
+  B6.coreOk = B6.alive && Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) - (B6.up ? 18 * K6 : 12) < 200;
   if (G.lockOn) { const okT = G.target === 'lk' ? !!b : G.target === 'core' ? B6.coreOk : false; if (!okT) { if (b) G.target = 'lk'; else if (B6.coreOk) G.target = 'core'; else { G.lockOn = false; G.target = 'core'; } } }
 }
 function warTick(dt) {
@@ -4928,7 +4974,7 @@ function warTick(dt) {
         if (ghOK) { const dx = gh.pos.x - c.x, dz = gh.pos.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = 'g'; } }
         if (AL2.alive) { const dx = AL2.pos.x - c.x, dz = AL2.pos.z - c.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = 'a'; } }
       }
-      if (c.team === 0 && !B6.shieldOn && B6.alive) { const dd = Math.max(0, Math.hypot(c.x, B6.pos.z - c.z) - (B6.up ? 18 : 12)); if (dd * dd < bd) { bd = dd * dd; best = 'k'; } }
+      if (c.team === 0 && !B6.shieldOn && B6.alive) { const dd = Math.max(0, Math.hypot(c.x, B6.pos.z - c.z) - (B6.up ? 18 * K6 : 12)); if (dd * dd < bd) { bd = dd * dd; best = 'k'; } }
       if (c.team === 0 && c.type === 'inf') { /* bộ binh ta: gặp chó sói địch thì vừa bắn vừa lùi */
         let wb = 100, wo = null; for (const o of L) { if (o.team !== 1 || o.dead || o.type !== 'wlf') continue; const dx = o.x - c.x, dz = o.z - c.z, d = dx * dx + dz * dz; if (d < wb) { wb = d; wo = o; } }
         if (wo) { c.kt = wo; best = wo; } else { c.kt = null; c.kd = 0; }
@@ -4937,7 +4983,7 @@ function warTick(dt) {
     }
     let mx = 0, mz = 0, want = c.yaw, moving = false;
     if (c.tg) {
-      let tx, tz, ty; if (c.tg === 'p') { tx = pl.pos.x; tz = pl.pos.z; ty = pl.pos.y + 1.5; } else if (c.tg === 'g') { tx = gh.pos.x; tz = gh.pos.z; ty = gh.pos.y + 1.5; } else if (c.tg === 'a') { tx = AL2.pos.x; tz = AL2.pos.z; ty = AL2.y + 1.5; } else if (c.tg === 'k') { tx = 0; tz = B6.pos.z; ty = B6.up ? 24 : 12; } else { tx = c.tg.x; tz = c.tg.z; ty = c.tg.y + 1.5; }
+      let tx, tz, ty; if (c.tg === 'p') { tx = pl.pos.x; tz = pl.pos.z; ty = pl.pos.y + 1.5; } else if (c.tg === 'g') { tx = gh.pos.x; tz = gh.pos.z; ty = gh.pos.y + 1.5; } else if (c.tg === 'a') { tx = AL2.pos.x; tz = AL2.pos.z; ty = AL2.y + 1.5; } else if (c.tg === 'k') { tx = 0; tz = B6.pos.z; ty = B6.up ? 24 * K6 : 12; } else { tx = c.tg.x; tz = c.tg.z; ty = c.tg.y + 1.5; }
       const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1; want = Math.atan2(dx, dz);
       if (d > s.rng * 0.75) { mx = dx / d; mz = dz / d; moving = true; }
       if (d <= s.rng && c.cd <= 0 && (c.type !== 'wlf' || Math.abs(ty - c.y - 1.5) < 6)) {
