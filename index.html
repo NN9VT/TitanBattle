@@ -195,7 +195,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v3.8</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v3.9</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -4406,7 +4406,7 @@ function buildWarzone() {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; grp.add(ground);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(2600, 3200), new THREE.MeshLambertMaterial({ color: 0x8e8a6c })); out.rotation.x = -Math.PI / 2; out.position.y = -0.1; grp.add(out);
   for (const s of [-1, 1]) {
-    bx6(grp, M6.wall, 5, 9, WZ.HZ * 2 + 24, s * (WZ.HX + 4), 4.5, 0); bx6(grp, M6.wall, WZ.HX * 2 + 14, 9, 5, 0, 4.5, s * (WZ.HZ + 10));
+    bx6(grp, M6.wall, 5, 9, WZ.HZ * 2 + 24, s * (WZ.HX + 4), 4.5, 0).visible = false; bx6(grp, M6.wall, WZ.HX * 2 + 14, 9, 5, 0, 4.5, s * (WZ.HZ + 10)).visible = false; /* tường bao vô hình, vẫn bị giới hạn bởi clamp */
     const col = s < 0 ? 0x2d6fd6 : 0xd63a2d;
     const pad = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, depthWrite: false })); pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.15, s * WZ.bz); grp.add(pad);
     const rg = new THREE.Mesh(new THREE.RingGeometry(29, 30.6, 48), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(0, 0.2, s * WZ.bz); grp.add(rg);
@@ -4591,7 +4591,7 @@ function warAllies(dt) {
 /* ---- Bước 4: General địch + Trụ năng lượng (khiên Commander) ---- */
 const GDEF = {
   gdef: { name: 'GENERAL GIÁP', hp: 2500, spd: 30, r: 4.5, h: 12, arm: 0.7 },
-  gart: { name: 'GENERAL PHÁO', hp: 1000, spd: 3.5, r: 4, h: 11, arm: 1 },
+  gart: { name: 'GENERAL PHÁO', hp: 1000, spd: 6, r: 4, h: 11, arm: 1 },
   gair: { name: 'GENERAL BAY', hp: 800, spd: 60, r: 4, h: 6, arm: 1 },
   gheal: { name: 'GENERAL HỒI', hp: 1000, spd: 18, r: 4, h: 11, arm: 1 },
 };
@@ -4637,7 +4637,7 @@ function mkWBar() {
 for (let i = 0; i < 3; i++) WBM['pil' + i] = { root: pilModel(), bar: mkWBar() };
 WBM.tow = { root: arenas[6].userData.tower, bar: mkWBar() };
 { const lg = new THREE.BoxGeometry(1, 1, 1); lg.translate(0, 0, 0.5); const ls = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.6, depthWrite: false })); ls.visible = false; ls.frustumCulled = false; scene.add(ls); WBM.tow.laser = ls;
-  const rg = new THREE.Mesh(new THREE.RingGeometry(53.5, 55, 64), new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.4; WBM.tow.root.add(rg); }
+  const rg = new THREE.Mesh(new THREE.RingGeometry(64.2, 66, 64), new THREE.MeshBasicMaterial({ color: 0xff6ac8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.4; WBM.tow.root.add(rg); }
 const CM = { t: 6 };
 const CEN = { mode: 'atk', focus: null, ref: null, ms: [] };
 WBM.cen = { root: makeNascar(), bar: mkWBar() }; WBM.cen.root.scale.setScalar(0.8); WBM.cen.root.visible = false;
@@ -4726,14 +4726,14 @@ function cmdWalk(dt) { /* Commander địch đi bộ về tháp phe ta và tấn
   if (!B6.up || !B6.alive) return; const M = B6.mech; B6.gt += dt;
   for (const o of CR.list) if (o.big && o.team === 1 && o.kind !== 'pil' && o.ox !== undefined) { o.hx = o.ox; o.hz = clamp(B6.pos.z + o.oz, -(WZ.HZ - 10), WZ.HZ - 10); }
   if (B6.st === 'rise') {
-    B6.riseT -= dt; const k = clamp(1 - B6.riseT / 4.5, 0, 1); M.scale.y = K6 * (0.5 + 0.5 * k * k * (3 - 2 * k)); shake(0.12);
+    B6.riseT -= dt; const k = clamp(1 - B6.riseT / 4.5, 0, 1); M.scale.y = K6 * (0.5 + 0.5 * k * k * (3 - 2 * k)); shake(0.35);
     if (Math.random() < dt * 8) burst(V3(B6.pos.x + rnd(-16, 16), 1, B6.pos.z + rnd(-10, 10)), 6, 10, 0xb0a080, 0.6, 2);
     if (B6.riseT <= 0) { B6.st = 'walk'; M.scale.set(K6, K6, K6); }
   } else {
     const stopZ = -WZ.bz + 52, walking = B6.pos.z > stopZ; B6.st = walking ? 'walk' : 'siege';
     if (walking) B6.pos.z = Math.max(stopZ, B6.pos.z - 6 * dt);
     const sw = walking ? Math.sin(B6.gt * 2.2) : 0; M.legs[0].rotation.x = sw * 0.4; M.legs[1].rotation.x = -sw * 0.4; M.arms[0].rotation.x = -sw * 0.3; M.arms[1].rotation.x = sw * 0.3; M.position.y = walking ? Math.abs(sw) * 0.5 : 0;
-    if (walking) { const ph = Math.floor(B6.gt * 2.2 / Math.PI); if (ph !== B6.ph) { B6.ph = ph; if (Math.hypot(pl.pos.x, pl.pos.z - B6.pos.z) < 140) shake(0.3); burst(V3(rnd(-8, 8), 0.5, B6.pos.z - 4), 6, 8, 0xb0a080, 0.5, 2); } }
+    if (walking) { const ph = Math.floor(B6.gt * 2.2 / Math.PI); if (ph !== B6.ph) { B6.ph = ph; burst(V3(rnd(-8, 8), 0.5, B6.pos.z - 4), 6, 8, 0xb0a080, 0.5, 2); } }
     const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (T) {
       const dz = B6.pos.z - T.z; B6.ft -= dt; B6.sc -= dt;
       if (dz < 110 && B6.ft <= 0) { B6.ft = 2.5; for (const sx of [-15.5 * K6, 15.5 * K6]) emit(sx, 41 * K6, B6.pos.z - 10 * K6, 0, (30 - 41 * K6) / Math.max(dz, 20) * 140, -140, 0xff8a1e, clamp(dz / 140, 0.1, 0.8), 0); creepDmg(T, 70); burst(V3(0, 30, T.z), 12, 14, 0xff8a1e, 0.5, 2); }
@@ -4742,9 +4742,46 @@ function cmdWalk(dt) { /* Commander địch đi bộ về tháp phe ta và tấn
   }
   M.position.set(0, M.position.y, B6.pos.z); B6.pp.core.set(0, 30 * K6, B6.pos.z);
 }
+function makeValk() { const fly = new THREE.Group();
+  b4b(M4.white, fly, 1.5, 1.2, 6, 0, 0, 0);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.6, 10), M4.pink); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0, 4.2); fly.add(nose);
+  b4b(M4.glass, fly, 0.9, 0.6, 1.8, 0, 0.8, 1.2);
+  for (const s of [-1, 1]) {
+    const w = b4b(M4.white, fly, 4.4, 0.22, 3.4, s * 2.9, -0.1, -0.8); w.rotation.y = -s * 0.45;
+    const t = b4b(M4.pink, fly, 1.2, 0.24, 2.0, s * 5.0, -0.1, -1.9); t.rotation.y = -s * 0.45;
+    const f = b4b(M4.pink, fly, 0.2, 1.9, 1.7, s * 0.7, 1.3, -2.8); f.rotation.z = s * 0.15;
+    b4b(M4.white, fly, 2.2, 0.18, 1.4, s * 1.5, 0, -3.1);
+    const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2, 8), M4.white); ms.rotation.x = Math.PI / 2; ms.position.set(s * 3.2, -0.5, 0.3); fly.add(ms);
+    const mn = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 8), M4.pink); mn.rotation.x = Math.PI / 2; mn.position.set(s * 3.2, -0.5, 1.5); fly.add(mn);
+  }
+  b4b(M4.eng, fly, 0.9, 0.6, 0.3, 0, 0, -3.2);
+  return fly; }
+const VK = { root: makeValk(), t: 0, fly: false, dead: false, rs: 0, y: 60, z: 0, plan: null, bombs: [] };
+VK.root.scale.setScalar(2); VK.root.visible = false; scene.add(VK.root); WAR_ROOTS.push(VK.root);
+function valkReset() { VK.t = 0; VK.fly = false; VK.dead = false; VK.rs = 0; VK.plan = null; VK.root.visible = false; for (const b of VK.bombs) scene.remove(b.mesh); VK.bombs = []; }
+function valkTick(dt) { /* Valkyrie phe ta: bay rất cao dọc giữa bản đồ, rải bom vào địch đầu tiên gặp; chạm Commander địch thì rơi */
+  for (let i = VK.bombs.length - 1; i >= 0; i--) {
+    const b = VK.bombs[i]; b.t += dt; const f = Math.min(1, b.t / b.fall); b.mesh.position.set(lerp(b.px, b.x, f), lerp(b.py, 0.5, f * f), lerp(b.pz, b.z, f)); emit(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, 0, 0, 0, 0xffe0f0, 0.25, 0);
+    if (f >= 1) {
+      scene.remove(b.mesh); VK.bombs.splice(i, 1); const p = V3(b.x, 1, b.z); explode(p, 3.2, 0xff8ab8); burst(p, 40, 26, 0xffffff, 0.7, 4); flatRing(b.x, b.z, 3, 15, 0xff9ac0, 0.6, 2.5, 2);
+      if (Math.hypot(pl.pos.x - b.x, pl.pos.z - b.z) < 120) shake(0.6);
+      creepSplash(p, 14, 220, true); if (B6.alive && B6.up && Math.abs(b.x) < 18 * K6 + 14 && Math.abs(b.z - B6.pos.z) < 11 * K6 + 14) B6.aiHit(60);
+    }
+  }
+  if (VK.dead) { VK.rs -= dt; if (VK.rs <= 0) VK.dead = false; }
+  if (!B6.up || B6.st === 'rise' || !B6.alive) return;
+  VK.t -= dt;
+  if (!VK.fly && !VK.dead && VK.t <= 0) { VK.fly = true; VK.t = 45; VK.z = -(WZ.HZ + 25); VK.y = rnd(48, 100); VK.plan = null; VK.root.visible = true; }
+  if (!VK.fly) return;
+  VK.z += 100 * dt; VK.root.position.set(0, VK.y, VK.z); VK.root.rotation.set(0, 0, Math.sin(G.time * 3) * 0.05);
+  if (!VK.plan) { let best = null, bd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || Math.abs(o.x) > 35) continue; const a = o.z - VK.z; if (a > 0 && a < bd) { bd = a; best = o; } } if (best && bd <= 55) { VK.plan = []; for (let i = 0; i < 5; i++) VK.plan.push({ x: best.x, z: best.z + (i - 2) * 17, done: false }); } }
+  if (VK.plan) for (const c of VK.plan) if (!c.done && c.z - VK.z <= 55) { c.done = true; const m = new THREE.Mesh(bm4Geo, M4.bomb); scene.add(m); VK.bombs.push({ x: c.x, z: c.z, py: VK.y, px: 0, pz: VK.z, t: 0, fall: 0.55, mesh: m }); }
+  if (Math.abs(VK.z - B6.pos.z) < 11 * K6 + 6 && VK.y < 54 * K6) { VK.fly = false; VK.dead = true; VK.rs = 60; VK.root.visible = false; explode(V3(0, VK.y, VK.z), 4, 0xff8ab8); burst(V3(0, VK.y, VK.z), 50, 30, 0xffffff, 0.9, 4); return; }
+  if (VK.z > WZ.HZ + 25) { VK.fly = false; VK.root.visible = false; }
+}
 { const el = document.createElement('div'); el.id = 'warInfo'; el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top,0px)) + 56px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;color:#ffd24a;text-shadow:0 1px 3px #000;text-align:center;display:none;white-space:nowrap'; document.body.appendChild(el); }
 function bigReset() {
-  WB.pil = 3; WB.shells = []; B6.shieldOn = true; B6.shieldFlash = 0; CEN.mode = 'atk'; CEN.focus = null; CEN.ref = null; CEN.ms = []; if (WBM.cen) { WBM.cen.root.visible = false; WBM.cen.bar.g.visible = false; }
+  WB.pil = 3; WB.shells = []; B6.shieldOn = true; B6.shieldFlash = 0; CEN.mode = 'atk'; CEN.focus = null; CEN.ref = null; CEN.ms = []; valkReset(); if (WBM.cen) { WBM.cen.root.visible = false; WBM.cen.bar.g.visible = false; }
   PIL_POS.forEach((p, i) => { const m = WBM['pil' + i]; m.root.visible = true; m.root.position.set(p[0], 0, p[1]); CR.list.push({ big: true, kind: 'pil', type: 'pil', team: 1, id: 'p' + i, x: p[0], z: p[1], y: 0, r: 4.5, h: 24, hp: 1800, max: 1800, arm: 1, dead: false, flash: 0, tg: null, root: m.root, bar: m.bar, laser: m.root.userData.laser, lc: 12 + i * 5, ls: 'idle', lT: 0, la: 0, ld: 0 }); m.root.userData.laser.visible = false; });
   { const m = WBM.tow; m.root.visible = true; CR.list.push({ big: true, kind: 'tow', type: 'tow', team: 0, id: 't0', name: 'THÁP CHỈ HUY', x: 0, z: -WZ.bz, y: 0, r: 11, h: 44, hp: 4000, max: 4000, arm: 1, dead: false, flash: 0, tg: null, tt: 0, cd: 1, root: m.root, bar: m.bar, laser: m.laser, lc: 7, ls: 'idle', lT: 0, la: 0, ld: 0, ldist: 100 }); m.laser.visible = false; }
   CM.t = 6;
@@ -4759,7 +4796,7 @@ function bigDmg(c, d) {
   if (c.laser) c.laser.visible = false;
   if (c.kind === 'tow') { say('THÁP CHỈ HUY ĐÃ SỤP', 'Căn cứ của bạn đã thất thủ', 2.6); for (let i = 0; i < 5; i++) explode(V3(rnd(-8, 8), rnd(4, 36), c.z + rnd(-8, 8)), rnd(2, 4), 0xff8a30); if (G.state === 'playing') { G.state = 'ending'; setTimeout(() => endGame(false), 2200); } return; }
   if (c.kind === 'pil') {
-    WB.pil--; if (WB.pil === 2) cenSpawn(); if (WB.pil > 0) say('TRỤ NĂNG LƯỢNG ĐÃ PHÁ', 'Còn ' + WB.pil + '/3 trụ' + (WB.pil === 2 ? ' · Centurion tham chiến!' : ''), 2.2);
+    WB.pil--; if (WB.pil === 2) cenSpawn(); for (const o of CR.list) if (o.team === 0 && !o.big && !o.dead) { if (WB.pil === 2) o.dm *= 1.07; else if (WB.pil === 1) { o.max *= 1.07; o.hp *= 1.07; } else if (WB.pil === 0) o.sp = 1.07; } if (WB.pil > 0) say('TRỤ NĂNG LƯỢNG ĐÃ PHÁ', 'Còn ' + WB.pil + '/3 trụ' + (WB.pil === 2 ? ' · Centurion tham chiến!' : ''), 2.2);
     else { B6.shieldOn = false; say('COMMANDER ĐỊCH ĐỨNG DẬY', 'Khiên đã tắt · nó tiến về tháp của bạn, hạ nó trước khi quá muộn!', 3.6); explode(V3(0, 17, WZ.bz), 6, 0xffe08a); B6.standStart(); }
   } else if (c.kind === 'cen') { c.rs = 60; say('CENTURION ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ ta sau 60 giây', 2, true); } else { c.rs = B6.up ? 54 : 45; say(c.name + ' ĐÃ HẠ', 'Sẽ hồi sinh ở căn cứ địch sau ' + c.rs + ' giây', 2, true); }
 }
@@ -4811,14 +4848,14 @@ function bigTick(c, dt) {
   } else if (k === 'gart') {
     if (c.tg) {
       if (dist > 235) { goX = tx; goZ = tz; mv = 1; } else if (dist < 100) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; }
-      if (dist <= 250 && c.cd <= 0) { c.cd = 3.2; WB.shells.push({ x: tx, z: tz, t: 1.5, rt: 0, r: 11, d: 54.4 }); }
+      if (dist <= 250 && c.cd <= 0) { c.cd = 3.84; WB.shells.push({ x: tx, z: tz, t: 1.5, rt: 0, r: 11, d: 54.4 }); }
     } else mv = d0 > 6 ? 1 : 0;
   } else if (k === 'gheal') {
     if (c.tg) { if (dist < 75 && c.cd <= 0) { c.cd = 1.3; const ey = c.y + 8, d3 = Math.hypot(tx - c.x, ty + 1.5 - ey, tz - c.z) || 1; emit(c.x, ey, c.z, (tx - c.x) / d3 * 95, (ty + 1.5 - ey) / d3 * 95, (tz - c.z) / d3 * 95, 0x14a83c, clamp(d3 / 95, 0.05, 0.5), 0); if (Math.random() < 0.7) hitRef(c.tg, 11.2); }
       c.sm -= dt; if (c.sm <= 0 && CR.list.length < CR.lim * 2 - 6) { c.sm = 14; for (let i = 0; i < 3; i++) spawnCreep(1, 'inf', c.x + rnd(-6, 6), c.z + rnd(-6, 6)); burst(V3(c.x, 3, c.z), 20, 12, 0x7dff9a, 0.5, 2); }
     }
-    { /* bám theo General gần nhất */ let bf = null, bd2 = 1e12; for (const o of CR.list) { if (o === c || o.dead || o.team !== 1 || !o.big || o.kind === 'pil') continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd2) { bd2 = d; bf = o; } }
-      if (bf) { if (bd2 > 18 * 18) { goX = bf.x; goZ = bf.z; mv = 1; } else if (bd2 < 9 * 9) { goX = c.x - (bf.x - c.x); goZ = c.z - (bf.z - c.z); mv = 1; } if (!c.tg) want = Math.atan2(bf.x - c.x, bf.z - c.z); } else if (c.tg) { if (dist > 60) { goX = tx; goZ = tz; mv = 1; } else if (dist < 30) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; } } else mv = d0 > 6 ? 1 : 0; }
+    { /* bám theo General gần nhất (khi Commander đã đứng dậy: General gần Commander nhất) */ let bf = null, bd2 = 1e12; const rx0 = B6.up ? 0 : c.x, rz0 = B6.up ? B6.pos.z : c.z; for (const o of CR.list) { if (o === c || o.dead || o.team !== 1 || !o.big || o.kind === 'pil') continue; const d = (o.x - rx0) ** 2 + (o.z - rz0) ** 2; if (d < bd2) { bd2 = d; bf = o; } }
+      if (bf) { bd2 = (bf.x - c.x) ** 2 + (bf.z - c.z) ** 2; if (bd2 > 18 * 18) { goX = bf.x; goZ = bf.z; mv = 1; } else if (bd2 < 9 * 9) { goX = c.x - (bf.x - c.x); goZ = c.z - (bf.z - c.z); mv = 1; } if (!c.tg) want = Math.atan2(bf.x - c.x, bf.z - c.z); } else if (c.tg) { if (dist > 60) { goX = tx; goZ = tz; mv = 1; } else if (dist < 30) { goX = c.x - (tx - c.x); goZ = c.z - (tz - c.z); mv = 1; } } else mv = d0 > 6 ? 1 : 0; }
     c.ht -= dt; if (c.ht <= 0) { c.ht = 1; let n = 0; for (const o of CR.list) { if (o.team !== 1 || o.dead || o === c || o.hp >= o.max || Math.hypot(o.x - c.x, o.z - c.z) > 100) continue; o.hp = Math.min(o.max, o.hp + o.max * (o.kind === 'pil' ? 0.01 : o.big ? 0.04 : 0.25)); n++; } if (n) flatRing(c.x, c.z, 2, 20, 0x7dff9a, 0.6, 2); }
   } else { /* gair: bổ nhào */
     if (c.st === 'dive') {
@@ -4858,7 +4895,7 @@ function towLaser(c, dt) { /* tháp ta quét tia hồng lớn: sát thương th�
 }
 function towHeal(dt) { /* tự hồi máu rất chậm (0,4%/s) + ở gần tháp phe ta hồi nhanh hơn (1,5%/s) */
   { const k0 = 0.004 * dt; if (pl.alive && pl.hp < pl.maxHp) pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * k0); if (MP.ai && gh.alive && !AI.dead && AI.hp < AI.max) { AI.hp = Math.min(AI.max, AI.hp + AI.max * k0); gh.hp = Math.round(AI.hp / AI.max * 100); } }
-  const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (!T) return; const near = (x, z) => Math.hypot(x - T.x, z - T.z) < 55, k = 0.015 * dt;
+  const T = CR.list.find(o => o.kind === 'tow' && !o.dead); if (!T) return; const near = (x, z) => Math.hypot(x - T.x, z - T.z) < 66, k = 0.015 * dt;
   if (pl.alive && near(pl.pos.x, pl.pos.z) && pl.hp < pl.maxHp) { pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * k); if (Math.random() < dt * 2) burst(pCenter(), 3, 5, 0xff9ad8, 0.4, 1); }
   if (MP.ai && gh.alive && !AI.dead && near(gh.pos.x, gh.pos.z) && AI.hp < AI.max) { AI.hp = Math.min(AI.max, AI.hp + AI.max * k); gh.hp = Math.round(AI.hp / AI.max * 100); }
   if (AL2.alive && near(AL2.pos.x, AL2.pos.z) && AL2.hp < AL2.max) AL2.hp = Math.min(AL2.max, AL2.hp + AL2.max * k);
@@ -4904,7 +4941,7 @@ function bigInfo() {
 function warReset() { CR.list = []; CR.id = 0; CR.wave = 0; CR.wt = 2; CR.ac = 0; for (const im of CR.ims) im.count = 0; bigReset(); }
 const CR_HPM = { inf: 1.3, tnk: 0.75 }, CR_DMM = { tnk: 1.5 }; /* phe địch: bộ binh trâu hơn 30%, xe tăng yếu máu hơn nhưng bắn mạnh hơn */
 function spawnCreep(team, type, x, z) {
-  const s = CT[type], hp = Math.round(s.hp * (team ? (CR_HPM[type] || 1) : 1)); CR.list.push({ id: CR.id++, team, type, x, z, y: s.y, yaw: team ? Math.PI : 0, hp, max: hp, dm: team ? (CR_DMM[type] || 1) : 1, cd: rnd(0, s.cd), tt: rnd(0, 0.4), tg: null, lx: rnd(-100, 100), flash: 0, ph: rnd(0, 6.28), dead: false, mv: false });
+  const s = CT[type], hp = Math.round(s.hp * (team ? (CR_HPM[type] || 1) * 1.08 : (WB.pil <= 1 ? 1.07 : 1))); CR.list.push({ id: CR.id++, team, type, x, z, y: s.y, yaw: team ? Math.PI : 0, hp, max: hp, dm: team ? (CR_DMM[type] || 1) * 1.08 : (WB.pil <= 2 ? 1.07 : 1), sp: team ? 1 : (WB.pil <= 0 ? 1.07 : 1), cd: rnd(0, s.cd), tt: rnd(0, 0.4), tg: null, lx: rnd(-100, 100), flash: 0, ph: rnd(0, 6.28), dead: false, mv: false });
 }
 function spawnWave(team) {
   if (CR.list.filter(c => c.team === team).length > CR.lim - 6) return;
@@ -5010,7 +5047,7 @@ function warTick(dt) {
       const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1; want = Math.atan2(dx, dz);
       if (d > s.rng * 0.75) { mx = dx / d; mz = dz / d; moving = true; }
       if (d <= s.rng && c.cd <= 0 && (c.type !== 'wlf' || Math.abs(ty - c.y - 1.5) < 6)) {
-        c.cd = s.cd * rnd(0.85, 1.2); if (c.type === 'wlf') { burst(V3(tx, ty, tz), 4, 8, 0xff5a30, 0.2, 0); if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); } }
+        c.cd = s.cd * rnd(0.85, 1.2) / (c.sp || 1); if (c.type === 'wlf') { burst(V3(tx, ty, tz), 4, 8, 0xff5a30, 0.2, 0); if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); } }
         else {
           const ey = c.y + 2, d3 = Math.hypot(dx, ty - ey, dz) || 1, sp = 95;
           emit(c.x, ey, c.z, dx / d3 * sp, (ty - ey) / d3 * sp, dz / d3 * sp, CR_COL[c.team].tr, clamp(d3 / sp, 0.05, 0.5), 0);
@@ -5022,7 +5059,7 @@ function warTick(dt) {
       const gz = (c.team ? -1 : 1) * (WZ.bz - 42), dx = c.lx - c.x, dz = gz - c.z;
       if (Math.abs(dz) > 6) { const d = Math.hypot(dx, dz) || 1; mx = dx / d; mz = dz / d; want = Math.atan2(mx, mz); moving = true; }
     }
-    let spm = s.spd;
+    let spm = s.spd * (c.sp || 1);
     if (c.kt) { if (c.kt.dead) { c.kt = null; c.kd = 0; } else if ((c.kd || 0) < 25) { const kx = c.x - c.kt.x, kz = c.z - c.kt.z, kd = Math.hypot(kx, kz) || 1; if (kd < 14) { mx = kx / kd; mz = kz / kd; moving = true; spm *= 0.6; c.kd = (c.kd || 0) + spm * dt; want = Math.atan2(-kx, -kz); } } }
     if (c.ev > 0) { c.ev -= dt; mx = Math.cos(c.yaw) * c.evs; mz = -Math.sin(c.yaw) * c.evs; moving = true; spm *= 1.8; }
     if (moving) { c.x += mx * spm * dt; c.z += mz * spm * dt; }
@@ -5034,7 +5071,7 @@ function warTick(dt) {
     c.x = clamp(c.x, -hx, hx); c.z = clamp(c.z, -hz, hz);
     if (fly) c.y = 9 + Math.sin(G.time * 2 + c.ph) * 0.8;
   }
-  towHeal(dt); cmdWalk(dt); cmdTick(dt); bigShells(dt); bigBars();
+  towHeal(dt); cmdWalk(dt); cmdTick(dt); bigShells(dt); bigBars(); valkTick(dt);
   const cnt = [0, 0, 0, 0, 0, 0, 0, 0];
   for (const c of L) {
     if (c.dead || c.big) continue; const s = CT[c.type], idx = c.team * 4 + s.i, im = CR.ims[idx], n = cnt[idx]++; if (n >= CR.cap) continue;
