@@ -195,7 +195,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v3.17</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v3.22</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -882,6 +882,7 @@ function superTick(dt) {
   if (!pl.alive || G.state === 'over' || G.state === 'menu') { SH.on = false; return; }
   pl.transCd = Math.max(pl.transCd, 0.5); pl.kTarget = 1;
   if (pl.hp < pl.maxHp * 0.3) pl.hp = Math.min(pl.maxHp * 0.3, pl.hp + pl.maxHp * 0.07 * dt);
+  if (G.boss === 6 && pl.hp < pl.maxHp) pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.02 * dt); /* Warzone: Super Robot hồi 2% máu/s ở mọi mức máu */
   pl.en = Math.min(100, pl.en + 35 * dt);
   if (Math.random() < dt * 20) emit(pl.pos.x + rnd(-1.5, 1.5), pl.pos.y + rnd(0.5, 4), pl.pos.z + rnd(-1.5, 1.5), 0, rnd(1, 4), 0, 0xffd24a, 0.5, 0);
   SH.t += dt;
@@ -894,7 +895,7 @@ function superTick(dt) {
 const WK = { on: false, t: 0, used: false, prev: false, tap: 0, lt: 0 };
 const weakCan = () => pl.char === 'arty' && !(G.boss === 6 && WR.ult.run) && !artySilver() && !WK.used && !WK.on && pl.alive && pl.hp > 0 && (G.boss === 6 || pl.hp < pl.maxHp * 0.3) && G.state === 'playing' && G.intro <= 0 && pl.hstun <= 0;
 function weakStart() {
-  WK.on = true; WK.used = true; WK.t = 8; WK.tap = 0; warStunAll(2); pl.hstun = Math.max(pl.hstun, 1.5);
+  WK.on = true; WK.used = true; WK.t = 8; WK.tap = 0; warStunAll(2); warBlast(30); pl.hstun = Math.max(pl.hstun, 1.5);
   sfx('weak'); say('LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 2, true); burst(pCenter(), 40, 20, 0xb070ff, 0.7, 0); flatRing(pl.pos.x, pl.pos.z, 1, 14, 0xb070ff, 0.6, 1); shake(0.4);
 }
 function weakTick(dt) {
@@ -959,11 +960,14 @@ function spearTick(dt) {
   setRing(SP.ring, px, pz, 9.3, 10, 0.25 + 0.35 * (1 - SP.t / 4) + 0.15 * Math.sin(G.time * 12)); SP.ring.visible = true;
   if (SP.t < 0.6) { if (!SP.fell) { SP.fell = true; sfx('spearFall'); } SP.mesh.visible = true; SP.mesh.position.set(px, SP.pos.y + lerp(90, 0, 1 - SP.t / 0.6), pz); }
   if (SP.t <= 0) {
+    WZ_NOFALL = true;
+    try {
     if (B && B.alive) for (const k of B.keys) {
       const pt = B.parts[k]; if (!pt || (B.noCore && k === 'core') || (!pt.alive && k !== 'core' && !B.regen)) continue;
       if ((G.boss === 6 ? Math.hypot(SP.pos.x - B.pp[k].x, SP.pos.z - B.pp[k].z) : SP.pos.distanceTo(B.pp[k])) < pt.r + 10) { bossDamage(k, 800, B.pp[k]); burst(B.pp[k], 20, 20, 0xffd24a, 0.5, 2); }
     }
     if (G.boss === 6) creepSplash(SP.pos, 14, 800); explode(SP.pos, 7, 0xffd24a); burst(SP.pos, 90, 44, 0xffe9a0, 1.0, 2); flatRing(px, pz, 2, 34, 0xffd24a, 0.9, 3); sfx('spearHit'); shake(2.0); GA.flash = 1; spearEnd();
+    } finally { WZ_NOFALL = false; }
   }
 }
 const gaussFocus = () => artySilver() && (GA.hold > 0 || GA.t > 0);
@@ -990,6 +994,7 @@ function gaussStep(s, dt) {
     if (s.fade <= 0) { scene.remove(s.lt); removeShot(s, shots); }
     return;
   }
+  WZ_NOFALL = true; try {
   const n = Math.max(1, Math.ceil(s.vel.length() * dt / 2.5)), a0 = s.pos.clone();
   for (let j = 0; j < n; j++) {
     s.pos.addScaledVector(s.vel, dt / n);
@@ -998,6 +1003,7 @@ function gaussStep(s, dt) {
     for (const e of eproj.slice()) if (e.pos.distanceTo(s.pos) < 4.5) { if (e.kind === 'missile') missileDie(e); else killE(e); }
   }
   rockSeg(a0, s.pos, s.dmg, s.hitR);
+  } finally { WZ_NOFALL = false; }
   gaussBeam(s, 1); s.lt.position.copy(s.pos).lerp(s.org, 0.5);
   emit(s.pos.x, s.pos.y, s.pos.z, rnd(-3, 3), rnd(-3, 3), rnd(-3, 3), 0xffffff, 0.3, 0);
   if (s.pos.length() > ARENA_R * 2.3 || s.pos.y < -2) s.end = true;
@@ -4439,7 +4445,7 @@ B6.bodyTest = () => false;
 const K6 = 1.6; /* Commander đứng dậy to gấp 1,6 lần */
 B6.idle = dt => { if (B6.up) { B6.root.visible = false; B6.mech.visible = true; return; } B6.root.visible = true; B6.ring.rotation.z += dt * 0.6; B6.root.scale.set(1, 1, 1); };
 B6.reset = function () {
-  warReset(); TK.on = false; SH.dur = 0; WR.pT = 0; WR.aiT = 0; WR.aiDown = false; WR.hudT = 0; WR.ult.t = 120; WR.ult.run = true; WR.ult.tk = false; WR.ai.t = 120; WR.ai.run = true; /* đầu trận: Ultimate phải chờ 2 phút */ MP.revUsed = { h: 1, g: 1 }; AL2.ch = CHARS.find(c => c !== G.char && c !== AI.ch) || 'heli'; AL2.alive = false; AL2.rt = 0; a2Spawn(); AL2.ucd = 120; { const w = $('warHud'); if (w) w.textContent = ''; }
+  warReset(); TK.on = false; SH.dur = 0; WR.pT = 0; WR.aiT = 0; WR.aiDown = false; WR.hudT = 0; WR.ult.t = ultCdOf(pl.char); WR.ult.run = true; WR.ult.tk = false; WR.ai.t = ultCdOf(AI.ch); WR.ai.run = true; /* đầu trận: Ultimate phải chờ 2 phút */ MP.revUsed = { h: 1, g: 1 }; AL2.ch = CHARS.find(c => c !== G.char && c !== AI.ch) || 'heli'; AL2.alive = false; AL2.rt = 0; a2Spawn(); AL2.ucd = ultCdOf(AL2.ch); { const w = $('warHud'); if (w) w.textContent = ''; }
   const c = B6.parts.core; c.max = 5000; c.hp = c.max; c.alive = true; c.flash = 0; c.markT = 0;
   Object.assign(B6, { phase: 1, alive: true, state: 'idle', atk: null, stagger: 0, dying: 0, vuln: 1 });
   B6.up = false; B6.st = 'seat'; B6.pos.z = WZ.bz; B6.pp.core.set(0, 17, WZ.bz); B6.ring.visible = true; if (B6.mech) { B6.mech.visible = false; B6.mech.scale.set(1, 1, 1); B6.mech.position.set(0, 0, WZ.bz); }
@@ -4467,7 +4473,7 @@ const CT = {
   drn: { i: 2, hp: 36, spd: 15, rng: 32, sight: 60, dmg: 5, cd: 1.1, r: 1.5, h: 1.7, y: 8, hit: 0.5, sc: 0.84 },
 };
 const CR_COL = [{ body: 0x8ccdff, acc: 0x3f78c0, glow: 0xbff4ff, tr: 0x7af0ff }, { body: 0xd01c1c, acc: 0x16181d, glow: 0xff8a1e, tr: 0xff8a1e }];
-const CR = { list: [], id: 0, wave: 0, wt: 2, ac: 0, cap: 50, group: new THREE.Group(), ims: [], mats: [], lim: 44 };
+const CR = { list: [], id: 0, wave: 0, wt: 2, ac: 0, cap: 80, group: new THREE.Group(), ims: [], mats: [], lim: 44 };
 scene.add(CR.group); CR.group.visible = false;
 function mergeParts(parts) {
   const pos = [], nor = [], col = [];
@@ -4497,7 +4503,8 @@ const _cwh = new THREE.Color(1, 1, 1), _cfl = new THREE.Color(2.4, 2.4, 2.4), _c
 const WR = { pT: 0, aiT: 0, aiDown: false, hudT: 0, ult: { t: 0, run: false, tk: false }, ai: { t: 0, run: false } };
 const fmtT = t => Math.floor(t / 60) + ':' + String(Math.min(59, Math.ceil(t % 60))).padStart(2, '0');
 { const el = document.createElement('div'); el.id = 'warHud'; el.style.cssText = 'font-size:11px;color:#ffd24a;margin-top:3px;text-shadow:0 1px 2px #000;min-height:13px'; const pe = $('player'); if (pe) pe.appendChild(el); }
-function ultCdStart() { if (!WR.ult.run) { WR.ult.run = true; WR.ult.t = 120; } }
+const ultCdOf = ch => ch === 'tank' ? 60 : 120; /* Xe tăng hồi chiêu Ultimate 60s, còn lại 120s */
+function ultCdStart() { if (!WR.ult.run) { WR.ult.run = true; WR.ult.t = ultCdOf(pl.char); } }
 function warPlayerDown() {
   WR.pT = 8; if (WR.ult.tk) { ultCdStart(); WR.ult.tk = false; } if (SH.used) ultCdStart();
   say('BẠN ĐÃ GỤC', 'Hồi sinh ở căn cứ sau 8 giây', 2.4);
@@ -4528,8 +4535,8 @@ function a2Tick(dt) {
   const wt2 = warThreat(AL2.pos.x, AL2.pos.z);
   if (wt2 && !(AL2.dsh > 0)) { if (AL2.dcd <= 0) { AL2.dsh = 0.25; AL2.da = Math.atan2(AL2.pos.x - wt2.x, AL2.pos.z - wt2.z); AL2.dcd = 3.5; burst(V3(AL2.pos.x, AL2.y + 2, AL2.pos.z), 14, 10, 0x7af0ff, 0.3, 0); } else if (AL2.scd <= 0) { AL2.shT = 1.2; AL2.scd = 6; flatRing(AL2.pos.x, AL2.pos.z, 1, 6, 0x7af0ff, 0.5, 1); } }
   if (AL2.ucd <= 0 && warNear(AL2.pos.x, AL2.pos.z, 120)) {
-    AL2.ucd = AL2.ch === 'heli' ? 150 : 120; burst(V3(AL2.pos.x, AL2.y + 3, AL2.pos.z), 30, 16, 0xffd24a, 0.6, 0);
-    if (AL2.ch === 'tank') { AL2.ud = 0.3; AL2.uh = {}; AL2.shT = Math.max(AL2.shT, 0.5); } else if (AL2.ch === 'heli') { AL2.sup = 30; AL2.supOn = true; } else { AL2.wk = 8; warStunAll(2); }
+    AL2.ucd = AL2.ch === 'heli' ? 150 : ultCdOf(AL2.ch); burst(V3(AL2.pos.x, AL2.y + 3, AL2.pos.z), 30, 16, 0xffd24a, 0.6, 0);
+    if (AL2.ch === 'tank') { AL2.ud = 0.3; AL2.uh = {}; AL2.shT = Math.max(AL2.shT, 0.5); } else if (AL2.ch === 'heli') { AL2.sup = 30; AL2.supOn = true; } else { AL2.wk = 8; warStunAll(2); warBlast(30); }
   }
   if (AL2.dsh > 0) { AL2.dsh -= dt; AL2.pos.x += Math.sin(AL2.da) * 70 * dt; AL2.pos.z += Math.cos(AL2.da) * 70 * dt; }
   if (AL2.ud > 0) { AL2.ud -= dt; AL2.pos.x += Math.sin(AL2.yaw) * 130 * dt; AL2.pos.z += Math.cos(AL2.yaw) * 130 * dt; for (const c of CR.list) { if (c.team !== 1 || c.dead || AL2.uh[c.id]) continue; const q = c.big ? c.r : CT[c.type].r; if (Math.hypot(c.x - AL2.pos.x, c.z - AL2.pos.z) < q + 4.5) { AL2.uh[c.id] = 1; creepDmg(c, 50); } } }
@@ -4576,7 +4583,7 @@ function warAllies(dt) {
   if (MP.ai) {
     const a = WR.ai;
     if (AIU.sr) { AIU.dur = (AIU.dur || 0) + dt; if (AIU.dur >= 30) { AIU.sr = false; AIU.dur = 0; AI.holdRobot = 0; AIU.srT = 0; AIU.stun = 0; if (!a.run) { a.run = true; a.t = 120; } } }
-    if (AIU.tkOn) { AIU.tkT -= dt; if (AIU.tkT <= 0 || !gh.alive) { AIU.tkOn = false; if (!a.run) { a.run = true; a.t = 120; } } }
+    if (AIU.tkOn) { AIU.tkT -= dt; if (AIU.tkT <= 0 || !gh.alive) { AIU.tkOn = false; if (!a.run) { a.run = true; a.t = ultCdOf('tank'); } } }
     if (!a.run && AIU.used && ((AI.ch !== 'heli' && AI.ch !== 'tank') || !gh.alive)) { a.run = true; a.t = 120; } if (a.run) { a.t -= dt; if (a.t <= 0) { a.run = false; AIU.used = false; } }
     if (!gh.alive && AI.dead && !WR.aiDown) { WR.aiDown = true; WR.aiT = 8; }
     if (WR.aiDown) {
@@ -4765,10 +4772,9 @@ function makeValk() { const fly = new THREE.Group();
   }
   b4b(M4.eng, fly, 0.9, 0.6, 0.3, 0, 0, -3.2);
   return fly; }
-const VK = { root: makeValk(), t: 0, fly: false, dead: false, rs: 0, y: 60, z: 0, plan: null, bombs: [] };
-VK.root.scale.setScalar(1); VK.root.visible = false; scene.add(VK.root); WAR_ROOTS.push(VK.root);
-function valkReset() { VK.t = 0; VK.fly = false; VK.dead = false; VK.rs = 0; VK.plan = null; VK.root.visible = false; for (const b of VK.bombs) scene.remove(b.mesh); VK.bombs = []; }
-function valkTick(dt) { /* Valkyrie phe ta: bay rất cao dọc giữa bản đồ, rải bom vào địch đầu tiên gặp; chạm Commander địch thì rơi */
+const VK = { t: 0, y: 60, bombs: [], u: [0, -22, 22].map(ox => { const r = makeValk(); r.visible = false; scene.add(r); WAR_ROOTS.push(r); return { root: r, ox, fly: false, dead: false, rs: 0, z: 0, plan: null }; }) }; /* 3 Valkyrie bay song song sát nhau: giữa + 2 bên (±22), cùng độ cao, luôn xuất hiện cùng lúc */
+function valkReset() { VK.t = 0; for (const u of VK.u) { u.fly = false; u.dead = false; u.rs = 0; u.plan = null; u.root.visible = false; } for (const b of VK.bombs) scene.remove(b.mesh); VK.bombs = []; }
+function valkTick(dt) { /* Valkyrie phe ta: bay rất cao dọc bản đồ, rải bom vào địch đầu tiên gặp; chạm Commander địch thì rơi */
   for (let i = VK.bombs.length - 1; i >= 0; i--) {
     const b = VK.bombs[i]; b.t += dt; const f = Math.min(1, b.t / b.fall); b.mesh.position.set(lerp(b.px, b.x, f), lerp(b.py, 0.5, f * f), lerp(b.pz, b.z, f)); emit(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, 0, 0, 0, 0xffe0f0, 0.25, 0);
     if (f >= 1) {
@@ -4777,16 +4783,18 @@ function valkTick(dt) { /* Valkyrie phe ta: bay rất cao dọc giữa bản đ�
       creepSplash(p, 14, 220, true); if (B6.alive && B6.up && Math.abs(b.x) < 18 * K6 + 14 && Math.abs(b.z - B6.pos.z) < 11 * K6 + 14) B6.aiHit(60);
     }
   }
-  if (VK.dead) { VK.rs -= dt; if (VK.rs <= 0) VK.dead = false; }
+  for (const u of VK.u) if (u.dead) { u.rs -= dt; if (u.rs <= 0) u.dead = false; }
   if (!B6.up || B6.st === 'rise' || !B6.alive) return;
   VK.t -= dt;
-  if (!VK.fly && !VK.dead && VK.t <= 0) { VK.fly = true; VK.t = 45; VK.z = -(WZ.HZ + 25); VK.y = rnd(48, 100); VK.plan = null; VK.root.visible = true; }
-  if (!VK.fly) return;
-  VK.z += 100 * dt; VK.root.position.set(0, VK.y, VK.z); VK.root.rotation.set(0, 0, Math.sin(G.time * 3) * 0.05);
-  if (!VK.plan) { let best = null, bd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || Math.abs(o.x) > 35) continue; const a = o.z - VK.z; if (a > 0 && a < bd) { bd = a; best = o; } } if (best && bd <= 55) { VK.plan = []; for (let i = 0; i < 5; i++) VK.plan.push({ x: best.x, z: best.z + (i - 2) * 17, done: false }); } }
-  if (VK.plan) for (const c of VK.plan) if (!c.done && c.z - VK.z <= 55) { c.done = true; const m = new THREE.Mesh(bm4Geo, M4.bomb); scene.add(m); VK.bombs.push({ x: c.x, z: c.z, py: VK.y, px: 0, pz: VK.z, t: 0, fall: 0.55, mesh: m }); }
-  if (Math.abs(VK.z - B6.pos.z) < 11 * K6 + 6 && VK.y < 54 * K6) { VK.fly = false; VK.dead = true; VK.rs = 60; VK.root.visible = false; explode(V3(0, VK.y, VK.z), 4, 0xff8ab8); burst(V3(0, VK.y, VK.z), 50, 30, 0xffffff, 0.9, 4); return; }
-  if (VK.z > WZ.HZ + 25) { VK.fly = false; VK.root.visible = false; }
+  if (VK.t <= 0) { VK.t = 45; VK.y = rnd(48, 100); for (const u of VK.u) { u.dead = false; u.rs = 0; u.fly = true; u.z = -(WZ.HZ + 25); u.plan = null; u.root.visible = true; } }
+  for (const u of VK.u) {
+    if (!u.fly) continue;
+    u.z += 100 * dt; u.root.position.set(u.ox, VK.y, u.z); u.root.rotation.set(0, 0, Math.sin(G.time * 3 + u.ox) * 0.05);
+    if (!u.plan) { let best = null, bd = 1e9; for (const o of CR.list) { if (o.team !== 1 || o.dead || Math.abs(o.x - u.ox) > 35) continue; const a = o.z - u.z; if (a > 0 && a < bd) { bd = a; best = o; } } if (best && bd <= 55) { u.plan = []; for (let i = 0; i < 5; i++) u.plan.push({ x: best.x, z: best.z + (i - 2) * 17, done: false }); } }
+    if (u.plan) for (const c of u.plan) if (!c.done && c.z - u.z <= 55) { c.done = true; const m = new THREE.Mesh(bm4Geo, M4.bomb); scene.add(m); VK.bombs.push({ x: c.x, z: c.z, py: VK.y, px: u.ox, pz: u.z, t: 0, fall: 0.55, mesh: m }); }
+    if (Math.abs(u.ox) < 18 * K6 + 6 && Math.abs(u.z - B6.pos.z) < 11 * K6 + 6 && VK.y < 54 * K6) { u.fly = false; u.dead = true; u.rs = 60; u.root.visible = false; explode(V3(u.ox, VK.y, u.z), 4, 0xff8ab8); burst(V3(u.ox, VK.y, u.z), 50, 30, 0xffffff, 0.9, 4); continue; }
+    if (u.z > WZ.HZ + 25) { u.fly = false; u.root.visible = false; }
+  }
 }
 { const el = document.createElement('div'); el.id = 'warInfo'; el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top,0px)) + 56px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;color:#ffd24a;text-shadow:0 1px 3px #000;text-align:center;display:none;white-space:nowrap'; document.body.appendChild(el); }
 function bigReset() {
@@ -4816,6 +4824,7 @@ function bigPick(c, sight, noAir) {
   if (pl.alive && !(noAir && pl.pos.y >= 6)) t('p', pl.pos.x, pl.pos.z); if (MP.ai && gh.alive && !(noAir && gh.pos.y >= 6)) t('g', gh.pos.x, gh.pos.z); if (AL2.alive && !(noAir && AL2.y >= 6)) t('a', AL2.pos.x, AL2.pos.z);
   return best;
 }
+function warBlast(d) { if (G.boss !== 6) return; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; creepDmg(o, d); } if (B6.alive) B6.aiHit(d); } /* 30 sát thương mọi địch lúc kích hoạt Làm suy yếu, không giảm theo khoảng cách */
 function warStunAll(t) { if (G.boss !== 6) return; say('ĐỊCH BỊ CHOÁNG', t + ' giây', 1.8, true); for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; o.stn = t; burst(V3(o.x, o.y + (o.big ? o.h * 0.6 : 2), o.z), o.big ? 10 : 3, 8, 0xb070ff, 0.5, 1); } }
 function warNear(x, z, r) { for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; if (Math.hypot(o.x - x, o.z - z) < r + (o.big ? o.r : 0)) return true; } return B6.alive && !B6.shieldOn && Math.hypot(x, z - B6.pos.z) < r + 30; }
 function warThreat(px, pz) { /* đòn mạnh sắp trúng vị trí này: pháo, laser trụ, đập của General Giáp, bổ nhào của General Bay */
@@ -4888,9 +4897,9 @@ function towLaser(c, dt) { /* tháp ta quét tia hồng lớn: sát thương th�
   if (c.ls === 'idle') {
     c.lc -= dt;
     if (c.lc <= 0) {
-      let best = null, bd = 210 * 210; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd) { bd = d; best = { x: o.x, z: o.z }; } }
+      let best = null, bd = 273 * 273; for (const o of CR.list) { if (o.team !== 1 || o.dead) continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd) { bd = d; best = { x: o.x, z: o.z }; } }
       if (B6.alive) { const d = (B6.pos.x - c.x) ** 2 + (B6.pos.z - c.z) ** 2; if (d < bd) { bd = d; best = { x: B6.pos.x, z: B6.pos.z }; } }
-      if (best) { c.la = Math.atan2(best.x - c.x, best.z - c.z); c.ldist = clamp(Math.hypot(best.x - c.x, best.z - c.z), 30, 210); c.ls = 'aim'; c.lT = 1.3; } else c.lc = 2;
+      if (best) { c.la = Math.atan2(best.x - c.x, best.z - c.z); c.ldist = clamp(Math.hypot(best.x - c.x, best.z - c.z), 30, 273); c.ls = 'aim'; c.lT = 1.3; } else c.lc = 2;
     }
   } else if (c.ls === 'aim') {
     c.lT -= dt; L.visible = true; L.position.set(c.x, H, c.z); L.rotation.order = 'YXZ'; L.rotation.x = Math.atan2(H, c.ldist); L.rotation.y = c.la - 1; L.scale.set(1.5, 1.5, Math.hypot(c.ldist, H) + 8); L.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(c.lT * 14));
@@ -4899,8 +4908,8 @@ function towLaser(c, dt) { /* tháp ta quét tia hồng lớn: sát thương th�
     c.lT -= dt; const a = c.la - 1 + 2 * (1 - c.lT / 3.2); L.rotation.y = a; L.scale.set(9, 9, Math.hypot(c.ldist, H) + 8); L.material.opacity = 0.55; c.ld -= dt;
     if (c.ld <= 0) {
       c.ld = 0.25; const dx = Math.sin(a), dz = Math.cos(a), hit = (x, z, rr) => { const rx = x - c.x, rz = z - c.z, f = rx * dx + rz * dz; return f > 0 && f < c.ldist + 14 && Math.abs(rx * dz - rz * dx) < 7 + rr; };
-      for (const o of CR.list) if (o.team === 1 && !o.dead && hit(o.x, o.z, o.big ? o.r : 1.5)) creepDmg(o, 7);
-      if (B6.alive && hit(B6.pos.x, B6.pos.z, B6.up ? 16 : 12)) B6.aiHit(5);
+      for (const o of CR.list) if (o.team === 1 && !o.dead && hit(o.x, o.z, o.big ? o.r : 1.5)) creepDmg(o, 10.5);
+      if (B6.alive && hit(B6.pos.x, B6.pos.z, B6.up ? 16 : 12)) B6.aiHit(7.5);
     }
     if (c.lT <= 0) { L.visible = false; c.ls = 'idle'; c.lc = 12; }
   }
@@ -4978,14 +4987,16 @@ function spawnCreep(team, type, x, z) {
   const s = CT[type], hp = Math.round(s.hp * (team ? (CR_HPM[type] || 1) * 1.08 : (WB.pil <= 1 ? 1.07 : 1))); CR.list.push({ id: CR.id++, team, type, x, z, y: s.y, yaw: team ? Math.PI : 0, hp, max: hp, dm: team ? (CR_DMM[type] || 1) * 1.08 : (WB.pil <= 2 ? 1.07 : 1), sp: team ? 1 : (WB.pil <= 0 ? 1.07 : 1), cd: rnd(0, s.cd), tt: rnd(0, 0.4), tg: null, lx: rnd(-100, 100), flash: 0, ph: rnd(0, 6.28), dead: false, mv: false });
 }
 function spawnWave(team) {
-  if (CR.list.filter(c => c.team === team).length > CR.lim - 6) return;
-  const w = CR.wave, z0 = team && B6.up ? Math.min(WZ.HZ - 14, B6.pos.z + 30) : (team ? 1 : -1) * (WZ.bz - 40), add = (type, n) => { for (let i = 0; i < n; i++) spawnCreep(team, type, rnd(-70, 70), z0 + rnd(-10, 10)); };
+  const mul = !team && B6.up && B6.pos.z <= 26 ? 1.5 : 1; /* Commander địch đi được nửa đường: creep phe ta +50% */
+  if (CR.list.filter(c => c.team === team).length > (CR.lim - 6) * mul) return;
+  const w = CR.wave, z0 = team && B6.up ? Math.min(WZ.HZ - 14, B6.pos.z + 30) : (team ? 1 : -1) * (WZ.bz - 40), add = (type, n) => { n = Math.round(n * mul); for (let i = 0; i < n; i++) spawnCreep(team, type, rnd(-70, 70), z0 + rnd(-10, 10)); };
   { const n = 4 + Math.min(4, (w / 3) | 0), wf = team ? Math.round(n * 0.4) : 0; add('inf', n - wf); add('wlf', wf); } add('tnk', 1 + (w >= 4 ? 1 : 0)); add('drn', w % 2 ? 2 : 1);
 }
 function creepDmg(c, d) { if (c.dead) return; if (c.team === 1 && G.boss === 6 && (WK.on || AIU.wk > 0 || AL2.wk > 0)) d *= 1.25; /* Làm suy yếu: mọi đơn vị địch nhận +25% */ if (c.big) { bigDmg(c, d); return; } c.hp -= d; c.flash = 0.12; if (c.type === 'wlf' && c.hp > 0 && !(c.evCd > 0)) { c.ev = 0.6; c.evCd = 1.8; c.evs = Math.random() < 0.5 ? -1 : 1; } if (c.hp <= 0) { c.dead = true; burst(V3(c.x, c.y + 1.6, c.z), c.type === 'tnk' ? 16 : 9, 12, CR_COL[c.team].tr, 0.45, 3); if (c.type === 'tnk') explode(V3(c.x, 1.5, c.z), 1.1, 0xffa040); if (c.team === 1 && c.type === 'inf' && G.boss === 6 && Math.random() < 0.15 && CR.list.length < CR.lim * 2) { spawnCreep(1, 'wlf', c.x, c.z); burst(V3(c.x, 1.5, c.z), 6, 8, 0xff8a1e, 0.3, 1); } } }
 /* vũ khí người chơi chỉ trúng creep địch (phe 1) */
 function wzFallAt(x, z, ax, az) { const d = Math.hypot(x - ax, z - az); return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); }
-function wzFall(x, z) { const d = Math.hypot(x - pl.pos.x, z - pl.pos.z); if (pl.char === 'arty') return d <= 80 ? 1 : Math.max(0.4, 1 - (d - 80) / 400); /* Pháo: giảm nhẹ, tối thiểu 40% */ return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); } /* sát thương giảm dần theo khoảng cách từ người chơi */
+let WZ_NOFALL = false; /* bật khi Ultimate Giáng giáo / Gauss gây sát thương: không giảm theo khoảng cách */
+function wzFall(x, z) { if (WZ_NOFALL) return 1; const d = Math.hypot(x - pl.pos.x, z - pl.pos.z); if (pl.char === 'arty') return d <= 80 ? 1 : Math.max(0.4, 1 - (d - 80) / 400); /* Pháo: giảm nhẹ, tối thiểu 40% */ return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); } /* sát thương giảm dần theo khoảng cách từ người chơi */
 function creepHit(p, dmg) {
   for (const c of CR.list) {
     if (c.team !== 1 || c.dead) continue; const s = c.big ? c : CT[c.type]; if (Math.abs(p.y - (c.y + s.h / 2)) > s.h / 2 + 0.8) continue;
@@ -5081,12 +5092,12 @@ function warTick(dt) {
       const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1; want = Math.atan2(dx, dz);
       const rg = s.rng * (c.type === 'tnk' && ty - c.y >= 7 ? 1.25 : 1); if (d > rg * 0.75) { mx = dx / d; mz = dz / d; moving = true; }
       if (d <= rg && c.cd <= 0 && (c.type !== 'wlf' || Math.abs(ty - c.y - 1.5) < 6)) {
-        c.cd = s.cd * rnd(0.85, 1.2) / (c.sp || 1); if (c.type === 'wlf') { burst(V3(tx, ty, tz), 4, 8, 0xff5a30, 0.2, 0); if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); } }
+        c.cd = s.cd * rnd(0.85, 1.2) / (c.sp || 1); if (c.type === 'wlf') { burst(V3(tx, ty, tz), 4, 8, 0xff5a30, 0.2, 0); if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.aiHit((s.dmg * c.dm) * 0.5); /* creep ta đánh Commander: 50%, không giảm theo khoảng cách người chơi */ else creepDmg(c.tg, (s.dmg * c.dm)); } }
         else {
           const ey = c.y + 2, d3 = Math.hypot(dx, ty - ey, dz) || 1, sp = 95;
           emit(c.x, ey, c.z, dx / d3 * sp, (ty - ey) / d3 * sp, dz / d3 * sp, CR_COL[c.team].tr, clamp(d3 / sp, 0.05, 0.5), 0);
           if (c.type === 'tnk') burst(V3(c.x + Math.sin(c.yaw) * 3, c.y + 2.4, c.z + Math.cos(c.yaw) * 3), 5, 8, 0xffd070, 0.2, 0);
-          if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.pool('core', (s.dmg * c.dm) * 0.3, V3(0, 17, WZ.bz)); else creepDmg(c.tg, (s.dmg * c.dm)); }
+          if (Math.random() < s.hit) { if (c.tg === 'p') hurtPlayer((s.dmg * c.dm)); else if (c.tg === 'g') aiHurt((s.dmg * c.dm)); else if (c.tg === 'a') a2Hurt((s.dmg * c.dm)); else if (c.tg === 'k') B6.aiHit((s.dmg * c.dm) * 0.5); /* creep ta đánh Commander: 50%, không giảm theo khoảng cách người chơi */ else creepDmg(c.tg, (s.dmg * c.dm)); }
         }
       }
     } else {
@@ -5226,12 +5237,13 @@ function aiTick(dt) {
   if (AI.dashT <= 0 && !AI.stab) AI.en = Math.min(100, AI.en + (gh.tk > 0.5 ? 20 : AI.ch === 'heli' ? 22 : AI.ch === 'arty' ? 12 : 15) * dt);
   AIU.stun = Math.max(0, AIU.stun - dt); AIU.wk = Math.max(0, AIU.wk - dt); AIU.shOff = Math.max(0, AIU.shOff - dt);
   if (!AIU.used && (G.boss === 6 ? (!WR.ai.run && warNear(gh.pos.x, gh.pos.z, 120)) : AI.hp < AI.max * 0.3)) {
-    if (AI.ch === 'arty') { AIU.used = true; AIU.wk = 8; AIU.stun = 1.5; warStunAll(2); sfx('weak'); say('AI: LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 1.6, true); burst(MP.ghostC, 30, 18, 0xb070ff, 0.6, 0); }
+    if (AI.ch === 'arty') { AIU.used = true; AIU.wk = 8; AIU.stun = 1.5; warStunAll(2); warBlast(30); sfx('weak'); say('AI: LÀM SUY YẾU', 'Boss +25% sát thương · cả đội nhận -25%', 1.6, true); burst(MP.ghostC, 30, 18, 0xb070ff, 0.6, 0); }
     else if (AI.ch === 'heli') { AIU.used = true; AIU.sr = true; AIU.srT = 0; AIU.rkc = 2; AI.holdRobot = 1e9; AI.formCd = 0; sfx('superOn'); say('AI: SUPER ROBOT', '', 1.6, true); burst(MP.ghostC, 40, 22, 0xffd24a, 0.7, 0); }
     else if (AI.ch === 'tank' && G.boss === 6) { AIU.used = true; AIU.tkOn = true; AIU.tkT = 20; AIU.dur = 0; sfx('superOn'); say('AI: ULTIMATE XE TĂNG', '', 1.6, true); burst(MP.ghostC, 40, 22, 0xff5a30, 0.7, 0); }
   }
   if (AIU.sr) {
     if (AI.hp < AI.max * 0.3) { AI.hp = Math.min(AI.max * 0.3, AI.hp + AI.max * 0.07 * dt); gh.hp = Math.round(AI.hp / AI.max * 100); }
+    if (G.boss === 6 && AI.hp < AI.max) { AI.hp = Math.min(AI.max, AI.hp + AI.max * 0.02 * dt); gh.hp = Math.round(AI.hp / AI.max * 100); }
     AI.en = Math.min(100, AI.en + 35 * dt); AIU.srT += dt; AIU.rkc -= dt;
     if (AIU.rkc <= 0 && AI.rk <= 0 && AIU.stun <= 0) { AIU.rkc = 4; AI.rk = 4; AI.rkT = 0; }
     if (AIU.srT >= 10) { AIU.srT = 0; AIU.stun = 1.5 + Math.random() * 1.5; sfx('overload'); burst(MP.ghostC, 30, 16, 0xff3030, 0.6, 0); }
