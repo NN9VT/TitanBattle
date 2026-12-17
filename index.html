@@ -195,7 +195,7 @@ button.cta:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="screen" id="menu">
   <div class="card">
-    <h1>Titan <em>Breaker</em> <small class="ver">v3.22</small></h1>
+    <h1>Titan <em>Breaker</em> <small class="ver">v3.24</small></h1>
     <div class="sub">Robot biến hình đấu boss khổng lồ</div>
     <div id="mpBar" hidden><span id="mpBarT"></span><button id="mpLeave">Rời phòng</button></div>
     <div class="plab">Boss</div>
@@ -871,7 +871,7 @@ const superCan = () => pl.char === 'heli' && !(G.boss === 6 && WR.ult.run) && !s
 function superStart() {
   SH.on = true; SH.used = true; SH.t = 0; SH.dur = 0; SH.rk = 2; SH.over = 0; SH.warned = false; pl.kTarget = 1; pl.transCd = 0.6; SH.tap = 0;
   setLock('shield', false, ''); setLock('fire', false, '');
-  sfx('superOn'); say('SUPER ROBOT', 'Hồi phục · tên lửa tự động', 2, true); burst(pCenter(), 50, 24, 0xffd24a, 0.8, 0); flatRing(pl.pos.x, pl.pos.z, 1, 12, 0xffd24a, 0.6, 1); shake(0.5);
+  sfx('superOn'); say('SUPER ROBOT', G.boss === 6 ? 'Hút máu 35% · tên lửa tự động' : 'Hồi phục · tên lửa tự động', 2, true); burst(pCenter(), 50, 24, 0xffd24a, 0.8, 0); flatRing(pl.pos.x, pl.pos.z, 1, 12, 0xffd24a, 0.6, 1); shake(0.5);
 }
 function superTick(dt) {
   SH.tap = Math.max(0, SH.tap - dt); SH.over = Math.max(0, SH.over - dt);
@@ -882,10 +882,10 @@ function superTick(dt) {
   if (!pl.alive || G.state === 'over' || G.state === 'menu') { SH.on = false; return; }
   pl.transCd = Math.max(pl.transCd, 0.5); pl.kTarget = 1;
   if (pl.hp < pl.maxHp * 0.3) pl.hp = Math.min(pl.maxHp * 0.3, pl.hp + pl.maxHp * 0.07 * dt);
-  if (G.boss === 6 && pl.hp < pl.maxHp) pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.02 * dt); /* Warzone: Super Robot hồi 2% máu/s ở mọi mức máu */
   pl.en = Math.min(100, pl.en + 35 * dt);
   if (Math.random() < dt * 20) emit(pl.pos.x + rnd(-1.5, 1.5), pl.pos.y + rnd(0.5, 4), pl.pos.z + rnd(-1.5, 1.5), 0, rnd(1, 4), 0, 0xffd24a, 0.5, 0);
   SH.t += dt;
+  if (G.boss === 6) { SH.t = 0; if ((SH.dur || 0) >= 27 && !SH.warned) { SH.warned = true; sfx('warn'); say('QUÁ TẢI!', 'Sắp choáng 3s khi hết Ultimate', 1.5, true); } } /* Warzone: chỉ choáng 1 lần, 3s, khi hết Ultimate */
   if (SH.t >= 7 && !SH.warned) { SH.warned = true; sfx('warn'); say('QUÁ TẢI!', 'Sắp choáng', 1, true); }
   if (SH.warned && Math.random() < dt * 30) emit(pl.pos.x + rnd(-1.5, 1.5), pl.pos.y + rnd(0.5, 4), pl.pos.z + rnd(-1.5, 1.5), rnd(-3, 3), rnd(0, 4), rnd(-3, 3), 0xff3030, 0.4, 0);
   if (SH.t >= 10) { SH.t = 0; SH.warned = false; SH.over = 1.5 + Math.random() * 1.5; pl.hstun = Math.max(pl.hstun, SH.over); burst(pCenter(), 40, 18, 0xff3030, 0.6, 0); shake(0.6); sfx('overload'); say('QUÁ TẢI', 'Choáng ' + SH.over.toFixed(1) + 's', 1.5, true); }
@@ -4432,13 +4432,13 @@ B6.aiHit = (dmg, fx, fz) => {
   const c = B6.parts.core; if (!B6.alive || B6.shieldOn) return; c.flash = 0.12; dmg *= (B6.vuln || 1); if (WK.on || AIU.wk > 0 || AL2.wk > 0) dmg *= 1.25; c.hp -= dmg; if (c.hp <= 0) { c.hp = 0; bossDie(); }
 };
 B6.pool = (key, dmg, pos) => {
-  if (key === 'ai' && B6.aiCmd && B6.alive && !B6.shieldOn && Math.hypot(pos.x, pos.z - B6.pos.z) < 26) { B6.aiHit(dmg, gh.pos.x, gh.pos.z); return; }
-  if (key === 'ai') { let best = null, bd = 36; for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; const d = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2; if (d < bd) { bd = d; best = c; } } if (best) creepDmg(best, dmg); return; }
+  if (key === 'ai' && B6.aiCmd && B6.alive && !B6.shieldOn && Math.hypot(pos.x, pos.z - B6.pos.z) < 26) { B6.aiHit(dmg, gh.pos.x, gh.pos.z); aiLeech(dmg); return; }
+  if (key === 'ai') { let best = null, bd = 36; for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; const d = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2; if (d < bd) { bd = d; best = c; } } if (best) { creepDmg(best, dmg); aiLeech(dmg); } return; }
   const c = B6.parts.core; if (!B6.alive) return;
   if (B6.shieldOn) { B6.shieldFlash = 0.25; if (G.time - (B6.hintT || -9) > 6) { B6.hintT = G.time; say('KHIÊN NĂNG LƯỢNG', 'Phá 3 Trụ năng lượng để tắt khiên', 1.8, true); } return; }
   c.flash = 0.12; G.hitT = 0.12;
   dmg *= wzFall(0, B6.pos.z) * (B6.vuln || 1); if (WK.on || AIU.wk > 0) dmg *= 1.25; if (c.markT > 0) dmg *= 1.08;
-  c.hp -= dmg; if (c.hp <= 0) { c.hp = 0; bossDie(); }
+  plLeech(dmg); c.hp -= dmg; if (c.hp <= 0) { c.hp = 0; bossDie(); }
 };
 B6.refresh = () => { };
 B6.bodyTest = () => false;
@@ -4575,14 +4575,14 @@ function aiProxy() { B6.aiCmd = false;
 }
 function warAllies(dt) {
   if (WR.pT > 0) { WR.pT -= dt; if (WR.pT <= 0 && !pl.alive) warRespawnPlayer(); }
-  if (SH.on && G.boss === 6) { SH.dur = (SH.dur || 0) + dt; if (SH.dur >= 30) { SH.on = false; SH.over = 0; SH.warned = false; SH.t = 0; ultCdStart(); say('SUPER ROBOT KẾT THÚC', 'Hồi chiêu 2 phút', 1.6, true); } }
+  if (SH.on && G.boss === 6) { SH.dur = (SH.dur || 0) + dt; if (SH.dur >= 30) { SH.on = false; SH.over = 3; SH.warned = false; SH.t = 0; ultCdStart(); if (pl.alive) { pl.hstun = Math.max(pl.hstun, 3); sfx('overload'); burst(pCenter(), 40, 18, 0xff3030, 0.6, 0); shake(0.6); } say('QUÁ TẢI', 'Choáng 3s · hồi chiêu ' + ultCdOf('heli') / 60 + ' phút', 1.8, true); } }
   if (TK.on) { TK.t -= dt; if (TK.t <= 0 || !pl.alive) { TK.on = false; ultCdStart(); } }
   if (pl.alive && tankUlt()) WR.ult.tk = true;
   if (!WR.ult.run && (WK.used || SP.used || GA.used)) ultCdStart();
   if (WR.ult.run) { WR.ult.t -= dt; if (WR.ult.t <= 0) { WR.ult.run = false; WK.used = SP.used = SH.used = GA.used = false; WR.ult.tk = false; } }
   if (MP.ai) {
     const a = WR.ai;
-    if (AIU.sr) { AIU.dur = (AIU.dur || 0) + dt; if (AIU.dur >= 30) { AIU.sr = false; AIU.dur = 0; AI.holdRobot = 0; AIU.srT = 0; AIU.stun = 0; if (!a.run) { a.run = true; a.t = 120; } } }
+    if (AIU.sr) { AIU.dur = (AIU.dur || 0) + dt; if (AIU.dur >= 30) { AIU.sr = false; AIU.dur = 0; AI.holdRobot = 0; AIU.srT = 0; AIU.stun = 3; if (!a.run) { a.run = true; a.t = 120; } } }
     if (AIU.tkOn) { AIU.tkT -= dt; if (AIU.tkT <= 0 || !gh.alive) { AIU.tkOn = false; if (!a.run) { a.run = true; a.t = ultCdOf('tank'); } } }
     if (!a.run && AIU.used && ((AI.ch !== 'heli' && AI.ch !== 'tank') || !gh.alive)) { a.run = true; a.t = 120; } if (a.run) { a.t -= dt; if (a.t <= 0) { a.run = false; AIU.used = false; } }
     if (!gh.alive && AI.dead && !WR.aiDown) { WR.aiDown = true; WR.aiT = 8; }
@@ -4997,26 +4997,29 @@ function creepDmg(c, d) { if (c.dead) return; if (c.team === 1 && G.boss === 6 &
 function wzFallAt(x, z, ax, az) { const d = Math.hypot(x - ax, z - az); return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); }
 let WZ_NOFALL = false; /* bật khi Ultimate Giáng giáo / Gauss gây sát thương: không giảm theo khoảng cách */
 function wzFall(x, z) { if (WZ_NOFALL) return 1; const d = Math.hypot(x - pl.pos.x, z - pl.pos.z); if (pl.char === 'arty') return d <= 80 ? 1 : Math.max(0.4, 1 - (d - 80) / 400); /* Pháo: giảm nhẹ, tối thiểu 40% */ return d <= 60 ? 1 : Math.max(0.2, 1 - (d - 60) / 200); } /* sát thương giảm dần theo khoảng cách từ người chơi */
+/* Super Robot Trực thăng thường (Warzone): hút máu 35% sát thương gây ra */
+function plLeech(d) { if (G.boss === 6 && SH.on && pl.alive && d > 0) pl.hp = Math.min(pl.maxHp, pl.hp + d * 0.35); }
+function aiLeech(d) { if (G.boss === 6 && AIU.sr && AI.max && d > 0) { AI.hp = Math.min(AI.max, AI.hp + d * 0.35); gh.hp = Math.round(AI.hp / AI.max * 100); } }
 function creepHit(p, dmg) {
   for (const c of CR.list) {
     if (c.team !== 1 || c.dead) continue; const s = c.big ? c : CT[c.type]; if (Math.abs(p.y - (c.y + s.h / 2)) > s.h / 2 + 0.8) continue;
-    const dx = p.x - c.x, dz = p.z - c.z, rr = s.r + 0.7; if (dx * dx + dz * dz < rr * rr) { creepDmg(c, dmg * wzFall(c.x, c.z)); return true; }
+    const dx = p.x - c.x, dz = p.z - c.z, rr = s.r + 0.7; if (dx * dx + dz * dz < rr * rr) { const dd = dmg * wzFall(c.x, c.z); creepDmg(c, dd); plLeech(dd); return true; }
   }
   return false;
 }
-function creepSplash(p, rad, dmg, ally) { for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; if (Math.hypot(c.x - p.x, c.z - p.z) < rad + (c.big ? c.r : CT[c.type].r) && Math.abs(c.y - p.y) < rad + 6) creepDmg(c, ally ? dmg : dmg * wzFall(c.x, c.z)); } }
+function creepSplash(p, rad, dmg, ally) { for (const c of CR.list) { if (c.team !== 1 || c.dead) continue; if (Math.hypot(c.x - p.x, c.z - p.z) < rad + (c.big ? c.r : CT[c.type].r) && Math.abs(c.y - p.y) < rad + 6) { const dd = ally ? dmg : dmg * wzFall(c.x, c.z); creepDmg(c, dd); if (!ally) plLeech(dd); } } }
 function creepSeg(a0, a1, dmg, hit) {
   const ab = a1.clone().sub(a0), l2 = ab.lengthSq() || 1, q = V3();
   for (const c of CR.list) {
     if (c.team !== 1 || c.dead || hit['c' + c.id]) continue; const s = c.big ? c : CT[c.type], cy = c.y + s.h / 2;
     const t = clamp(((c.x - a0.x) * ab.x + (cy - a0.y) * ab.y + (c.z - a0.z) * ab.z) / l2, 0, 1); q.copy(a0).addScaledVector(ab, t);
-    if (Math.hypot(q.x - c.x, q.z - c.z) < s.r + 1.6 && Math.abs(q.y - cy) < s.h / 2 + 2) { hit['c' + c.id] = 1; creepDmg(c, dmg * wzFall(c.x, c.z)); burst(q, 8, 10, 0x9aeaff, 0.3, 2); }
+    if (Math.hypot(q.x - c.x, q.z - c.z) < s.r + 1.6 && Math.abs(q.y - cy) < s.h / 2 + 2) { hit['c' + c.id] = 1; { const dd = dmg * wzFall(c.x, c.z); creepDmg(c, dd); plLeech(dd); } burst(q, 8, 10, 0x9aeaff, 0.3, 2); }
   }
 }
 function creepMelee(c0, fwd, reach, dmg) {
   for (const c of CR.list) {
     if (c.team !== 1 || c.dead) continue; const s = c.big ? c : CT[c.type], dx = c.x - c0.x, dz = c.z - c0.z, d = Math.hypot(dx, dz);
-    if (d - s.r < reach && (dx * fwd.x + dz * fwd.z) / (d || 1) > 0.2 && Math.abs(c.y + s.h / 2 - c0.y) < 9) { creepDmg(c, dmg * wzFall(c.x, c.z)); burst(V3(c.x, c.y + 2, c.z), 10, 12, 0x9aeaff, 0.4, 2); }
+    if (d - s.r < reach && (dx * fwd.x + dz * fwd.z) / (d || 1) > 0.2 && Math.abs(c.y + s.h / 2 - c0.y) < 9) { const dd = dmg * wzFall(c.x, c.z); creepDmg(c, dd); plLeech(dd); burst(V3(c.x, c.y + 2, c.z), 10, 12, 0x9aeaff, 0.4, 2); }
   }
 }
 let WZO = [];
@@ -5243,8 +5246,7 @@ function aiTick(dt) {
   }
   if (AIU.sr) {
     if (AI.hp < AI.max * 0.3) { AI.hp = Math.min(AI.max * 0.3, AI.hp + AI.max * 0.07 * dt); gh.hp = Math.round(AI.hp / AI.max * 100); }
-    if (G.boss === 6 && AI.hp < AI.max) { AI.hp = Math.min(AI.max, AI.hp + AI.max * 0.02 * dt); gh.hp = Math.round(AI.hp / AI.max * 100); }
-    AI.en = Math.min(100, AI.en + 35 * dt); AIU.srT += dt; AIU.rkc -= dt;
+    AI.en = Math.min(100, AI.en + 35 * dt); AIU.srT += dt; AIU.rkc -= dt; if (G.boss === 6) AIU.srT = 0; /* Warzone: AI cũng chỉ choáng 1 lần khi hết Ultimate */
     if (AIU.rkc <= 0 && AI.rk <= 0 && AIU.stun <= 0) { AIU.rkc = 4; AI.rk = 4; AI.rkT = 0; }
     if (AIU.srT >= 10) { AIU.srT = 0; AIU.stun = 1.5 + Math.random() * 1.5; sfx('overload'); burst(MP.ghostC, 30, 16, 0xff3030, 0.6, 0); }
   }
